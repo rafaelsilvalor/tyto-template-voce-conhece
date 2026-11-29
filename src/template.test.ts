@@ -523,6 +523,34 @@ describe('an explanation', () => {
     expect(height(1000, 100)).toBe(254);
     expect(height(100, 1000)).toBe(762);
   });
+
+  it("covers a framed picture that took its file's shape, so no seam of paper shows", () => {
+    // TYTO-897: 801 × 377 at the inside's 762 px is 358.6 px tall, drawn 359. Fitted whole, the
+    // picture would stop 0.4 px short of the frame; covered, it meets it.
+    const fit = (w: number, h: number, adjustments: readonly unknown[] = []) =>
+      (
+        drawn(
+          contextOf(words('x'), {
+            blocks: [
+              {
+                kind: 'slot',
+                slot: {
+                  name: 'imagem',
+                  adjustments,
+                  value: { kind: 'image', asset: asset('p', w, h) },
+                },
+              },
+            ],
+          }),
+        ).find((node) => node.name === 'imagem') as (Node & { fit?: string }) | undefined
+      )?.fit;
+
+    expect(fit(801, 377)).toBe('cover');
+    // A file the shapes held (wider than 3:1) is still fitted whole, not cut.
+    expect(fit(1000, 100)).toBe('contain');
+    // A bare picture keeps the art's old fit.
+    expect(fit(801, 377, [{ name: 'sem-quadro', range }])).toBe('contain');
+  });
 });
 
 describe('the sign-off', () => {

@@ -25390,6 +25390,7 @@ var FRAME = {
 };
 var SHADOW = { r: 0, g: 0, b: 0, a: 0.16 };
 var PICTURE_FIT = "contain";
+var FRAMED_PICTURE_FIT = "auto";
 function framedPiece(asset, ink) {
   const drawn = framedPicture(
     asset,
@@ -25397,7 +25398,7 @@ function framedPiece(asset, ink) {
     { border: solid(ink("deep")), paper: solid(ink("paper")), shadow: SHADOW },
     {
       ...PICTURE_SHAPES,
-      fit: PICTURE_FIT,
+      fit: FRAMED_PICTURE_FIT,
       border: FRAME.border,
       side: FRAME.side,
       radius: FRAME.radius

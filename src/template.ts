@@ -832,12 +832,18 @@ export const FRAME = {
 const SHADOW = { r: 0, g: 0, b: 0, a: 0.16 } as const;
 
 /**
- * The picture's file is fitted whole into its shape, as this art has always drawn it. The kit's
- * own default (`auto`) covers a picture that took the file's own shape instead, which removes the
- * half-pixel seam questao-estrategica showed (TYTO-608); that changes pixels here, so it is the
- * maintainer's call and not this recomposition's.
+ * A bare picture's file is fitted whole into its shape, as this art has always drawn it: with
+ * nothing drawn around it, no edge can show a seam.
  */
 const PICTURE_FIT = 'contain';
+
+/**
+ * A framed picture takes the kit's own default (TYTO-897): `auto` covers a picture that took the
+ * file's own shape, so a size rounded to a whole pixel cannot leave a half-pixel line of paper
+ * between the picture and the frame (TYTO-608, seen on questao-estrategica at a fractional
+ * scale), and contains one the shapes held.
+ */
+const FRAMED_PICTURE_FIT = 'auto';
 
 /**
  * A picture in the frame, the kit's `framedPicture` with this art's numbers: a border on the
@@ -852,7 +858,7 @@ function framedPiece(asset: AssetRef, ink: Ink): Piece {
     { border: solid(ink('deep')), paper: solid(ink('paper')), shadow: SHADOW },
     {
       ...PICTURE_SHAPES,
-      fit: PICTURE_FIT,
+      fit: FRAMED_PICTURE_FIT,
       border: FRAME.border,
       side: FRAME.side,
       radius: FRAME.radius,

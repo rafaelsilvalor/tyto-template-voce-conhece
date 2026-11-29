@@ -75,6 +75,7 @@ import type { NodeDraft, TextDraft } from '@tyto/core/template';
 import type {
   Block,
   HighlightSpec,
+  Highlights,
   OrphanLimits,
   RoleSpec,
   Setting,
@@ -109,7 +110,21 @@ export const COLOR_DEFAULTS = {
   paper: '#ffffff',
   /** The explanation's words, and the signature on paper. */
   'body-ink': '#4d4d4d',
-  /** `**x**`'s colour, under the house's shared name (Tyto `docs/template-conventions.md`). */
+  /**
+   * The highlight (TYTO-897): `**x**` in a paragraph, and `{cor:destaque}x{/}` in a paragraph or
+   * a `{titulo}`. Its default is the art's, the words' own colour, so `**x**` reads by its weight.
+   */
+  destaque: '#4d4d4d',
+  /**
+   * Two more highlight colours a configuration may name, `{cor:destaque-2}x{/}` and
+   * `{cor:destaque-3}x{/}`. A declared colour needs a constant default, so theirs is `destaque`'s.
+   */
+  'destaque-2': '#4d4d4d',
+  'destaque-3': '#4d4d4d',
+  /**
+   * `destaque`'s old name, under the house's shared one (Tyto `docs/template-conventions.md`),
+   * kept for configurations that write it: `destaque` wins when both are set.
+   */
   'highlight-color': '#4d4d4d',
   /** The four `{cor:…}` highlights, `mark-<family>-<name>` as the house names them. */
   'mark-cor-azul': '#2f628a',
@@ -193,16 +208,19 @@ const SLIDE_WIDTH = 1080;
 /** A glyph's advance, in em, for when nothing can be measured (a test, CI without the face). */
 const ESTIMATED_ADVANCE = 0.5;
 
+/** The mark family a brief colours a span with: `{cor:azul}x{/}`, `{cor:destaque-2}x{/}`. */
+const COLOR_MARK = 'cor';
+
 /**
  * The paragraphs' highlights as the kit's data (Tyto TYTO-554): `**x**` in `highlight-color`, and
  * the four `{cor:…}` names the brief may write, each in its `mark-cor-<name>` colour and, like
  * bold, at the highlight's weight. The colours here are the defaults; `highlightsFromValues`
- * lays a configuration's over them.
+ * lays a configuration's over them, and `highlightsOf` the `destaque` names.
  */
 const HIGHLIGHT_SPEC = {
   bold: { color: COLOR_DEFAULTS['highlight-color'], weight: NUMBER_DEFAULTS['highlight-weight'] },
   marks: {
-    cor: {
+    [COLOR_MARK]: {
       like: 'bold',
       values: {
         azul: { color: COLOR_DEFAULTS['mark-cor-azul'] },
@@ -213,6 +231,44 @@ const HIGHLIGHT_SPEC = {
     },
   },
 } as const satisfies HighlightSpec;
+
+/**
+ * The highlight's colour: `destaque` when a configuration sets it; otherwise the old
+ * `highlight-color` when one sets that; otherwise the default. Both declare the same default, so
+ * a value written equal to it draws the same either way (TYTO-894's rule).
+ */
+function highlightColor(ink: Ink): string {
+  const named = ink('destaque');
+  if (named !== COLOR_DEFAULTS.destaque) return named;
+  const old = ink('highlight-color');
+  return old !== COLOR_DEFAULTS['highlight-color'] ? old : named;
+}
+
+/**
+ * A slide's highlights (TYTO-897): the kit's, from the declared values, with `**x**` and
+ * `{cor:destaque}` in the highlight's colour and `{cor:destaque-2}`, `{cor:destaque-3}` in
+ * theirs, all at the highlight's weight. A `{cor:…}` name the template does not define is the
+ * brief's own, from its `colors:` (Tyto ADR 0233), with no code here: the kit looks it up, and
+ * the template's names win.
+ */
+function highlightsOf(context: TemplateContext): Highlights {
+  const ink: Ink = (name) => colorValue(context, name, COLOR_DEFAULTS[name]);
+  const color = highlightColor(ink);
+  // Given the faces the manifest lists, the kit sets `highlight-weight` at the nearest of them,
+  // so a configuration cannot ask for a weight nothing measures.
+  return highlightsFromValues(context, HIGHLIGHT_SPEC, undefined, FACES).with({
+    bold: { color },
+    marks: {
+      [COLOR_MARK]: {
+        values: {
+          destaque: { color },
+          'destaque-2': { color: ink('destaque-2') },
+          'destaque-3': { color: ink('destaque-3') },
+        },
+      },
+    },
+  });
+}
 
 /** The logo on every slide: the reference's owl, 59 px tall. */
 const LOGO = { y: 76, height: 59 } as const;
@@ -710,7 +766,8 @@ function titled(
  * `slide-title-ceiling` at which no word runs past the paragraphs' width.
  *
  * It keeps the brief's marks as the paragraphs do (the maintainer, 2026-11-04): `{cor:…}` in its
- * `mark-cor-*` colour. Every highlight here stays Black, and `**x**` takes the title's own
+ * `mark-cor-*` colour, and `{cor:destaque|destaque-2|destaque-3}` in that value's colour
+ * (TYTO-897). Every highlight here stays Black, and `**x**` takes the title's own
  * colour, so bold changes nothing visible in a heading already at the heaviest face.
  */
 function slideTitle(
@@ -720,9 +777,7 @@ function slideTitle(
 ): Piece & { readonly gap: number } {
   const upper = capitals(written);
   const words = plain(upper).trim();
-  const marks = highlightsFromValues(context, HIGHLIGHT_SPEC, undefined, FACES).with({
-    bold: { weight: BLACK, color },
-  });
+  const marks = highlightsOf(context).with({ bold: { weight: BLACK, color } });
   const runsAt = (size: number): TextRun[] =>
     trimmedRuns(runsOf(upper, { font: FACE, size, weight: BLACK, color }, marks.options));
   const draftAt = (setting: Setting, capTop: number) =>
@@ -788,9 +843,7 @@ function paragraph(
   setting: Omit<Setting, 'size'> = { letterSpacing: 0 },
 ): TextDraft {
   const style = { font: FACE, size, weight: LIGHT, color: ink('body-ink') };
-  // Given the faces the manifest lists, the kit sets `highlight-weight` at the nearest of them,
-  // so a configuration cannot ask for a weight nothing measures.
-  const marks = highlightsFromValues(context, HIGHLIGHT_SPEC, undefined, FACES);
+  const marks = highlightsOf(context);
   const runs = setting.runs ?? runsOf(line, style, marks.options);
   return textRuns(name, runs, {
     x: BODY.x,

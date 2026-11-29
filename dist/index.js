@@ -24900,7 +24900,21 @@ var COLOR_DEFAULTS = {
   paper: "#ffffff",
   /** The explanation's words, and the signature on paper. */
   "body-ink": "#4d4d4d",
-  /** `**x**`'s colour, under the house's shared name (Tyto `docs/template-conventions.md`). */
+  /**
+   * The highlight (TYTO-897): `**x**` in a paragraph, and `{cor:destaque}x{/}` in a paragraph or
+   * a `{titulo}`. Its default is the art's, the words' own colour, so `**x**` reads by its weight.
+   */
+  destaque: "#4d4d4d",
+  /**
+   * Two more highlight colours a configuration may name, `{cor:destaque-2}x{/}` and
+   * `{cor:destaque-3}x{/}`. A declared colour needs a constant default, so theirs is `destaque`'s.
+   */
+  "destaque-2": "#4d4d4d",
+  "destaque-3": "#4d4d4d",
+  /**
+   * `destaque`'s old name, under the house's shared one (Tyto `docs/template-conventions.md`),
+   * kept for configurations that write it: `destaque` wins when both are set.
+   */
   "highlight-color": "#4d4d4d",
   /** The four `{cor:…}` highlights, `mark-<family>-<name>` as the house names them. */
   "mark-cor-azul": "#2f628a",
@@ -24952,10 +24966,11 @@ var FACES = [LIGHT, REGULAR, MEDIUM, BOLD3, BLACK].map((weight) => ({ weight }))
 var CAP_HEIGHT = DEFAULT_METRICS.capHeight;
 var SLIDE_WIDTH = 1080;
 var ESTIMATED_ADVANCE = 0.5;
+var COLOR_MARK = "cor";
 var HIGHLIGHT_SPEC = {
   bold: { color: COLOR_DEFAULTS["highlight-color"], weight: NUMBER_DEFAULTS["highlight-weight"] },
   marks: {
-    cor: {
+    [COLOR_MARK]: {
       like: "bold",
       values: {
         azul: { color: COLOR_DEFAULTS["mark-cor-azul"] },
@@ -24966,6 +24981,28 @@ var HIGHLIGHT_SPEC = {
     }
   }
 };
+function highlightColor(ink) {
+  const named = ink("destaque");
+  if (named !== COLOR_DEFAULTS.destaque) return named;
+  const old = ink("highlight-color");
+  return old !== COLOR_DEFAULTS["highlight-color"] ? old : named;
+}
+function highlightsOf(context) {
+  const ink = (name) => colorValue(context, name, COLOR_DEFAULTS[name]);
+  const color2 = highlightColor(ink);
+  return highlightsFromValues(context, HIGHLIGHT_SPEC, void 0, FACES).with({
+    bold: { color: color2 },
+    marks: {
+      [COLOR_MARK]: {
+        values: {
+          destaque: { color: color2 },
+          "destaque-2": { color: ink("destaque-2") },
+          "destaque-3": { color: ink("destaque-3") }
+        }
+      }
+    }
+  });
+}
 var LOGO = { y: 76, height: 59 };
 var ROLES = {
   roles: ["capa", "fecho"],
@@ -25315,9 +25352,7 @@ function titled(context, parts) {
 function slideTitle(context, written, color2) {
   const upper = capitals(written);
   const words = plain(upper).trim();
-  const marks = highlightsFromValues(context, HIGHLIGHT_SPEC, void 0, FACES).with({
-    bold: { weight: BLACK, color: color2 }
-  });
+  const marks = highlightsOf(context).with({ bold: { weight: BLACK, color: color2 } });
   const runsAt = (size2) => trimmedRuns(runsOf(upper, { font: FACE2, size: size2, weight: BLACK, color: color2 }, marks.options));
   const draftAt = (setting2, capTop) => textRuns("titulo-lamina", setting2.runs ?? runsAt(setting2.size), {
     x: BODY2.x,
@@ -25366,7 +25401,7 @@ function slideTitle(context, written, color2) {
 }
 function paragraph(context, name, line, capTop, size, ink, setting = { letterSpacing: 0 }) {
   const style2 = { font: FACE2, size, weight: LIGHT, color: ink("body-ink") };
-  const marks = highlightsFromValues(context, HIGHLIGHT_SPEC, void 0, FACES);
+  const marks = highlightsOf(context);
   const runs = setting.runs ?? runsOf(line, style2, marks.options);
   return textRuns(name, runs, {
     x: BODY2.x,

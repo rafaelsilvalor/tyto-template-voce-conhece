@@ -14,6 +14,8 @@ import type { AssetRef, RichText, SlotValue, TemplateContext } from '@tyto/core'
 interface Options {
   readonly adjustments?: Record<string, boolean>;
   readonly values?: Record<string, unknown>;
+  /** The brief's own colours, its frontmatter's `colors:` (Tyto ADR 0233). */
+  readonly colors?: Record<string, string>;
   readonly blocks?: readonly unknown[];
   readonly fundo?: AssetRef;
   readonly selo?: AssetRef;
@@ -46,6 +48,7 @@ function contextOf(text: RichText, options: Options = {}): TemplateContext {
     },
     adjustments: options.adjustments ?? {},
     values: options.values ?? {},
+    ...(options.colors === undefined ? {} : { colors: options.colors }),
     brand: noBrandKit,
     measure: options.measure ?? (() => undefined),
     report: options.report ?? (() => undefined),
@@ -329,6 +332,113 @@ describe('an explanation', () => {
       ['CICLO', 900, '#39902e'],
       [' E O TEMPO', 900, '#204e72'],
     ]);
+  });
+
+  describe('the destaque highlights (TYTO-897)', () => {
+    const mark = (value: string, text = 'b'): RichText => [
+      { kind: 'mark', key: 'cor', value, children: words(text), range },
+    ];
+    const bold = (text = 'c'): RichText => [{ kind: 'bold', children: words(text), range }];
+    const paragraph = (text: RichText, options: Options = {}) =>
+      (named(contextOf(text, options), 'paragrafo-1')?.runs ?? []).map((run) => [
+        hex(run),
+        run.weight,
+      ]);
+
+    it('paints `**x**` and {cor:destaque} in `destaque`, at the highlight weight', () => {
+      const values = { destaque: '#123456' };
+
+      expect(paragraph(bold(), { values })).toEqual([['#123456', 500]]);
+      expect(paragraph(mark('destaque'), { values })).toEqual([['#123456', 500]]);
+    });
+
+    it('paints {cor:destaque-2} and {cor:destaque-3} in their own colours', () => {
+      const values = { 'destaque-2': '#aa0000', 'destaque-3': '#00aa00' };
+
+      expect(paragraph(mark('destaque-2'), { values })).toEqual([['#aa0000', 500]]);
+      expect(paragraph(mark('destaque-3'), { values })).toEqual([['#00aa00', 500]]);
+    });
+
+    it("draws all three in the words' colour, heavier, when nothing sets them", () => {
+      for (const name of ['destaque', 'destaque-2', 'destaque-3']) {
+        expect(paragraph(mark(name))).toEqual([['#4d4d4d', 500]]);
+      }
+      expect(paragraph(bold())).toEqual([['#4d4d4d', 500]]);
+    });
+
+    it('reads `highlight-color` as the old name of `destaque`, which wins when both are set', () => {
+      const old = { 'highlight-color': '#654321' };
+
+      expect(paragraph(bold(), { values: old })).toEqual([['#654321', 500]]);
+      expect(paragraph(mark('destaque'), { values: old })).toEqual([['#654321', 500]]);
+      expect(paragraph(bold(), { values: { ...old, destaque: '#123456' } })).toEqual([
+        ['#123456', 500],
+      ]);
+    });
+
+    it("paints a {cor:destaque-2} in the {titulo} its colour, Black; `**x**` keeps the title's", () => {
+      const title: RichText = [...mark('destaque-2', 'ciclo'), ...words(' e o '), ...bold('tempo')];
+      const runs =
+        named(
+          contextOf([...title, brk, ...words('Um parágrafo.')], {
+            adjustments: { titulo: true },
+            values: { 'destaque-2': '#aa0000', destaque: '#123456' },
+          }),
+          'titulo-lamina',
+        )?.runs ?? [];
+
+      expect(runs.map((each) => [each.text, each.weight, hex(each)])).toEqual([
+        ['CICLO', 900, '#aa0000'],
+        [' E O TEMPO', 900, '#204e72'],
+      ]);
+    });
+
+    it("draws a {cor:…} name the brief defines under `colors:` in the brief's colour", () => {
+      const colors = { marca: '#e30613' };
+
+      expect(paragraph(mark('marca'), { colors })).toEqual([['#e30613', 500]]);
+    });
+
+    it("keeps the template's colour for a name the template has, whatever `colors:` says", () => {
+      // ADR 0233: the template's names win, so a brief cannot recolour `vermelho` or `destaque`.
+      const colors = { vermelho: '#e30613', destaque: '#e30613' };
+
+      expect(paragraph(mark('vermelho'), { colors })).toEqual([['#873131', 500]]);
+      expect(paragraph(mark('destaque'), { colors })).toEqual([['#4d4d4d', 500]]);
+    });
+
+    it('reports a {cor:…} name nobody defines, and draws it plain', () => {
+      const reported: unknown[] = [];
+      const runs = paragraph(mark('roxo'), {
+        colors: { marca: '#e30613' },
+        report: (item) => reported.push(item),
+      });
+
+      expect(runs).toEqual([['#4d4d4d', 300]]);
+      expect(reported).toEqual(
+        expect.arrayContaining([expect.objectContaining({ code: 'W_TEMPLATE_MARK_UNKNOWN' })]),
+      );
+    });
+
+    it('takes no highlight on the cover or the sign-off', () => {
+      const values = { destaque: '#123456', 'destaque-2': '#aa0000' };
+      const colors = (context: TemplateContext, name: string) =>
+        (named(context, name)?.runs ?? []).map((run) => [hex(run), run.weight]);
+      const marked: RichText = [...words('A '), ...mark('destaque-2', 'ponte'), ...bold(' e')];
+      const cover = contextOf([...marked, brk, ...marked], { adjustments: { capa: true }, values });
+      const signOff = contextOf(marked, { adjustments: { fecho: true }, values, index: 1 });
+      // Each text is one run in one colour and one weight: the marks were dropped, not drawn.
+      const one = (context: TemplateContext, name: string) => {
+        const runs = colors(context, name);
+        expect(runs.length).toBeGreaterThan(0);
+        expect(new Set(runs.map((run) => run.join())).size).toBe(1);
+        return runs[0];
+      };
+
+      expect(one(cover, 'chamada')).toEqual(['#ffffff', 900]);
+      expect(one(cover, 'titulo')?.[0]).not.toMatch(/#aa0000|#123456/);
+      expect(one(signOff, 'fecho-titulo')?.[0]).not.toMatch(/#aa0000|#123456/);
+    });
   });
 
   it('without {titulo}, draws no title', () => {

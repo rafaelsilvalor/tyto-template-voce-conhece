@@ -74,6 +74,7 @@ interface Node {
   readonly name?: string;
   readonly runs?: readonly Run[];
   readonly size?: { readonly w: number; readonly h: number };
+  readonly box?: { readonly w: number };
   readonly transform?: { readonly x: number; readonly y: number };
   readonly children?: readonly Node[];
 }
@@ -108,7 +109,7 @@ describe('the slides', () => {
     expect(roleOf(contextOf(words('x')))).toBe('explicacao');
   });
 
-  it('starts every text inside its slide', () => {
+  it('starts every text inside its slide, and ends a boxed one there', () => {
     const slides = [
       contextOf([...words('Você sabe'), brk, ...words('Tal e qual?')], {
         adjustments: { capa: true },
@@ -121,6 +122,9 @@ describe('the slides', () => {
     for (const slide of slides) {
       for (const node of drawn(slide).filter((each) => each.kind === 'text')) {
         expect(node.transform?.x).toBeGreaterThanOrEqual(0);
+        expect(node.transform?.x).toBeLessThan(1080);
+        // A text set in a box ends where its box does: no wider than what is left of the slide.
+        expect((node.transform?.x ?? 0) + (node.box?.w ?? 0)).toBeLessThanOrEqual(1080);
         expect(node.transform?.y).toBeGreaterThan(0);
         expect(node.transform?.y).toBeLessThan(1350);
       }

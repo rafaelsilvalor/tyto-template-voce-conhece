@@ -25,32 +25,40 @@
 import {
   colorValue,
   frame,
-  group,
-  image,
   imageValue,
-  lineBreak,
   numberValue,
-  rect,
   run,
   runsOf,
   solid,
-  text,
-  vector,
 } from '@tyto/core/template';
 import { accentOf, drawLogo, oneInk, sealOf, signatureOf } from '@tyto/house-style';
 import {
+  DEFAULT_METRICS,
   ORPHAN_LIMITS,
+  anchorOf,
+  arrowShape,
   at,
+  atLeastOne,
+  barePicture,
   block,
   buttonRow,
+  capText,
+  capitals,
+  carouselFooter,
+  fitSizes,
+  framedPicture,
   highlightsFromValues,
-  imageHeight,
+  icon,
   lines,
   plain,
+  plainRuns,
   reportOrphan,
   reportOverflow,
   sealed,
   settle,
+  signatureLine,
+  slideRichLines,
+  roleOf as slideRole,
   table,
 } from '@tyto/template-kit';
 
@@ -65,8 +73,10 @@ import type {
 } from '@tyto/core';
 import type { NodeDraft, TextDraft } from '@tyto/core/template';
 import type {
+  Block,
   HighlightSpec,
   OrphanLimits,
+  RoleSpec,
   Setting,
   TableRow,
   TableStyle,
@@ -141,19 +151,15 @@ type NumberName = keyof typeof NUMBER_DEFAULTS;
 /**
  * The sizes a text may take between its `<name>-floor` and `<name>-ceiling` values, largest
  * first, a pixel apart: the ceiling itself, then down to the floor, which comes last even when
- * the step misses it.
+ * the step misses it. That rule is the kit's `fitSizes` at its defaults (TYTO-889), which were
+ * written from this template's loop.
  */
 function sizesBetween(
   context: TemplateContext,
   name: 'title' | 'body' | 'lead' | 'slide-title',
 ): number[] {
   const value = (key: NumberName) => numberValue(context, key, NUMBER_DEFAULTS[key]);
-  const floor = value(`${name}-floor`);
-  const ceiling = Math.max(floor, value(`${name}-ceiling`));
-  const sizes: number[] = [];
-  for (let size = ceiling; size > floor; size -= 1) sizes.push(size);
-  sizes.push(floor);
-  return sizes;
+  return fitSizes({ floor: value(`${name}-floor`), ceiling: value(`${name}-ceiling`) });
 }
 
 /** The `orphan-*` values: how far `settle` may move a text to keep a word off its last line. */
@@ -178,17 +184,10 @@ const BLACK = 900;
 const FACES = [LIGHT, REGULAR, MEDIUM, BOLD, BLACK].map((weight) => ({ weight }));
 
 /**
- * CircularXX's vertical metrics, in em, from its `OS/2` table and the same in every weight: a
- * line of height `lineHeight` puts the content area in its middle, so the capitals start this
- * far below the line's top (measured on concursos-abertos against its reference art).
+ * CircularXX's cap height, in em: the kit's default metrics are CircularXX's, from its `OS/2`
+ * table, and `capText` places every text here by the top of its capitals with them.
  */
-const ASCENT = 0.75;
-const DESCENT = 0.25;
-const CAP_HEIGHT = 0.709;
-
-function capOffset(size: number, lineHeight: number): number {
-  return size * ((lineHeight - (ASCENT + DESCENT)) / 2 + (ASCENT - CAP_HEIGHT));
-}
+const CAP_HEIGHT = DEFAULT_METRICS.capHeight;
 
 const SLIDE_WIDTH = 1080;
 /** A glyph's advance, in em, for when nothing can be measured (a test, CI without the face). */
@@ -222,11 +221,15 @@ const LOGO = { y: 76, height: 59 } as const;
 
 export type Role = 'capa' | 'explicacao' | 'fecho';
 
+/** The slide roles the brief writes, the cover's first when both are, read by the kit. */
+const ROLES: RoleSpec<'capa' | 'fecho', 'explicacao'> = {
+  roles: ['capa', 'fecho'],
+  default: 'explicacao',
+};
+
 /** Which slide this `::lamina` is: the brief marks every one but an explanation. */
 export function roleOf(context: TemplateContext): Role {
-  if (context.adjustments['capa'] === true) return 'capa';
-  if (context.adjustments['fecho'] === true) return 'fecho';
-  return 'explicacao';
+  return slideRole(context, ROLES).role;
 }
 
 export const build: TemplateBuild = (context: TemplateContext) => {
@@ -249,9 +252,7 @@ export const build: TemplateBuild = (context: TemplateContext) => {
       ...base,
       background: solid(ink('deep')),
       children: [
-        ...(picture === undefined
-          ? []
-          : [image({ name: 'fundo', asset: picture, size: context.size, fit: 'cover' })]),
+        ...(picture === undefined ? [] : [coverPicture(picture, context.size)]),
         at(COVER.x, LOGO.y, drawLogo(context.brand, LOGO.height, oneInk(ink('on-deep')))),
         ...cover(context, ink('on-deep'), accent),
         ...(last ? [] : coverButton({ fill: accent, ink: ink('deep') })),
@@ -267,8 +268,17 @@ export const build: TemplateBuild = (context: TemplateContext) => {
       children: [
         at(SIDE_X, LOGO.y, drawLogo(context.brand, LOGO.height, oneInk(ink('on-deep')))),
         signOffTitle(context, accent),
-        ...iconSignOff({ ink: ink('on-deep'), inside: ink('deep') }),
-        footSignature(context.brand, SIGN_OFF_SIGNATURE_TOP - band, ink('on-deep')),
+        ...iconSignOff({ ink: ink('on-deep') }),
+        at(
+          0,
+          0,
+          footer(
+            context.brand,
+            { slide: context.size, page: page.size },
+            SIGN_OFF_SIGNATURE_TOP,
+            ink('on-deep'),
+          ),
+        ),
         ...page.seal,
       ],
     });
@@ -280,12 +290,39 @@ export const build: TemplateBuild = (context: TemplateContext) => {
     children: [
       at(SIDE_X, LOGO.y, drawLogo(context.brand, LOGO.height, oneInk(ink('deep')))),
       ...explanation(context, ink, band),
-      footSignature(context.brand, BODY_SIGNATURE_TOP - band, ink('body-ink')),
-      ...(last ? [] : [arrow({ ...BODY_ARROW, y: BODY_ARROW.y - band }, ink('deep'))]),
+      at(
+        0,
+        0,
+        footer(
+          context.brand,
+          { slide: context.size, page: page.size },
+          BODY_SIGNATURE_TOP,
+          ink('body-ink'),
+          last ? undefined : nextArrow(BODY_ARROW, ink('deep')),
+        ),
+      ),
       ...page.seal,
     ],
   });
 };
+
+/** The cover's picture, the whole slide: covered by the file, whatever its shape. */
+function coverPicture(
+  asset: AssetRef,
+  size: { readonly w: number; readonly h: number },
+): NodeDraft {
+  const shape = size.w / size.h;
+  return at(
+    0,
+    0,
+    barePicture(
+      asset,
+      { width: size.w, height: size.h },
+      { widest: shape, tallest: shape, fit: 'cover' },
+      { name: 'fundo' },
+    ),
+  );
+}
 
 /* --------------------------------------------------------------------------- the cover -- */
 
@@ -310,7 +347,7 @@ const COVER = {
 
 /** The cover's lead and title: the first line of the slide, then the rest, in capitals. */
 function cover(context: TemplateContext, onDeep: string, accent: string): NodeDraft[] {
-  const [lead = '', ...rest] = slideRichLines(context).map((line) => capitals(plain(line).trim()));
+  const [lead = '', ...rest] = slideRichLines(context).map((line) => plain(capitals(line)).trim());
   const draftAt = (size: number) =>
     textAt('chamada', lead, {
       x: COVER.x,
@@ -332,19 +369,14 @@ function cover(context: TemplateContext, onDeep: string, accent: string): NodeDr
   return [draftAt(leadSize), coverTitle(context, rest, titleTop, accent)];
 }
 
-/** Upper case as Portuguese writes it. */
-function capitals(words: string): string {
-  return words.toLocaleUpperCase('pt-BR');
-}
-
-/** Runs in capitals, as `capitals`, with the space before the first word and after the last cut. */
-function capitalRuns(runs: readonly TextRun[]): TextRun[] {
+/** The runs with the space before the first word and after the last cut. */
+function trimmedRuns(runs: readonly TextRun[]): TextRun[] {
   const texts = runs.flatMap((each, index) => (each.kind === 'text' ? [index] : []));
   const first = texts[0];
   const last = texts[texts.length - 1];
   return runs.map((each, index) => {
     if (each.kind !== 'text') return each;
-    let words = capitals(each.text);
+    let words = each.text;
     if (index === first) words = words.trimStart();
     if (index === last) words = words.trimEnd();
     return { ...each, text: words };
@@ -434,29 +466,23 @@ export const BUTTON = {
 /**
  * The cover's "Confira" button: the pill in `fill`, its word and arrow in `ink`.
  *
- * One button of the kit's `buttonRow` (TYTO-881). The word is placed by its capitals, so its
- * block is the pill's full height and the word sits at its own capitals inside it.
+ * One button of the kit's `buttonRow` (TYTO-881). The word and the arrow are placed by the
+ * reference's own tops, so each piece's block is the pill's full height with its drawing at
+ * that top inside it: the word's block runs to the arrow, and the arrow is the button's trailing
+ * piece with no box of its own (TYTO-884), after the words with no gap. The right padding is
+ * what is left of the pill's width.
  */
 export function coverButton(inks: { readonly fill: string; readonly ink: string }): NodeDraft[] {
-  const padding = BUTTON.wordX - BUTTON.x;
-  // The arrow rides in the words' block, at the reference's place, until the kit's buttons take
-  // a trailing piece with no box (TYTO-884): an end box in the pill's own fill paints the pill's
-  // rounded end twice; on questao-engenharia's cover 106 edge pixels came out darker (TYTO-881).
-  const words = group({
-    children: [
-      textAt('botao-texto', BUTTON_WORD, {
-        x: 0,
-        capTop: BUTTON.wordCapTop - BUTTON.y,
-        size: BUTTON.wordSize,
-        weight: BOLD,
-        color: inks.ink,
-      }),
-      arrow(
-        { ...BUTTON.arrow, x: BUTTON.arrow.x - BUTTON.wordX, y: BUTTON.arrow.y - BUTTON.y },
-        inks.ink,
-      ),
-    ],
+  const left = BUTTON.wordX - BUTTON.x;
+  const wordsWidth = BUTTON.arrow.x - BUTTON.wordX;
+  const word = textAt('botao-texto', BUTTON_WORD, {
+    x: 0,
+    capTop: BUTTON.wordCapTop - BUTTON.y,
+    size: BUTTON.wordSize,
+    weight: BOLD,
+    color: inks.ink,
   });
+  const arrow = nextArrow({ ...BUTTON.arrow, x: 0, y: 0 }, inks.ink);
   const row = buttonRow(
     [
       {
@@ -465,10 +491,11 @@ export function coverButton(inks: { readonly fill: string; readonly ink: string 
           height: BUTTON.h,
           radius: BUTTON.h / 2,
           fill: inks.fill,
-          padding: { left: padding, right: 0 },
+          padding: { left, right: BUTTON.w - left - wordsWidth - BUTTON.arrow.w },
           gap: 0,
         },
-        words: block(BUTTON.w - padding, BUTTON.h, words),
+        words: block(wordsWidth, BUTTON.h, word),
+        trailing: block(BUTTON.arrow.w, BUTTON.h, at(0, BUTTON.arrow.y - BUTTON.y, arrow)),
       },
     ],
     { gap: 0, name: 'cover-button' },
@@ -528,38 +555,66 @@ interface Piece {
  */
 function explanation(context: TemplateContext, ink: Ink, band: number): NodeDraft[] {
   const bounds = { top: PAGE_ROOM.top, bottom: PAGE_ROOM.bottom - band };
+  const room = bounds.bottom - bounds.top;
   const { title, parts } = titled(context, slideParts(context));
   const heading =
     title === undefined ? undefined : slideTitle(context, title, ink('slide-title-color'));
   /** Each paragraph's spacing and rebroken runs, by its index among the paragraphs. */
   type Settings = ReadonlyMap<number, Omit<Setting, 'size'>>;
-  const paragraphTexts: TextDraft[] = [];
-  const piecesAt = (size: number, settings: Settings = new Map()): Piece[] => {
-    let count = 0;
-    paragraphTexts.length = 0;
-    const head: Piece[] = heading === undefined ? [] : [heading];
-    return head.concat(
-      parts.flatMap((part): Piece[] => {
-        if (part.kind === 'picture') {
-          return [part.framed ? picturePiece(part.asset, ink) : barePiece(part.asset)];
-        }
-        return part.lines.map((line) => {
-          const setting = settings.get(count);
-          count += 1;
-          const name = `paragrafo-${count}`;
-          const draftAt = (capTop: number) =>
-            paragraph(context, name, line, capTop, size, ink, setting);
-          paragraphTexts.push(draftAt(0));
-          const lineCount = measuredLines(context, draftAt(0), [line], size, BODY.width);
-          return {
-            kind: 'paragraph',
-            height: (lineCount - 1) * size * BODY.lineHeight + size * CAP_HEIGHT,
-            place: (top) => [draftAt(top)],
-          };
-        });
-      }),
+  // The pictures are the same at every size; a paragraph is drawn at each size tried.
+  const entries = parts
+    .flatMap((part): Entry[] =>
+      part.kind === 'picture'
+        ? [
+            {
+              kind: 'picture',
+              piece: part.framed ? framedPiece(part.asset, ink) : barePiece(part.asset),
+            },
+          ]
+        : part.lines.map((line) => ({ kind: 'paragraph', line, index: 0 })),
+    )
+    .map((entry, place, all): Entry =>
+      entry.kind === 'paragraph'
+        ? {
+            ...entry,
+            index: all.slice(0, place).filter((each) => each.kind === 'paragraph').length,
+          }
+        : entry,
     );
-  };
+  const paragraphs = entries.flatMap((entry) => (entry.kind === 'paragraph' ? [entry] : []));
+  const paragraphAt = (
+    entry: ParagraphEntry,
+    size: number,
+    settings: Settings,
+    capTop: number,
+  ): TextDraft =>
+    paragraph(
+      context,
+      `paragrafo-${entry.index + 1}`,
+      entry.line,
+      capTop,
+      size,
+      ink,
+      settings.get(entry.index),
+    );
+  const piecesAt = (size: number, settings: Settings = new Map()): Piece[] => [
+    ...(heading === undefined ? [] : [heading]),
+    ...entries.map((entry): Piece => {
+      if (entry.kind === 'picture') return entry.piece;
+      const lineCount = measuredLines(
+        context,
+        paragraphAt(entry, size, settings, 0),
+        [entry.line],
+        size,
+        BODY.width,
+      );
+      return {
+        kind: 'paragraph',
+        height: (lineCount - 1) * size * BODY.lineHeight + size * CAP_HEIGHT,
+        place: (top) => [paragraphAt(entry, size, settings, top)],
+      };
+    }),
+  ];
   const gapBetween = (above: Piece, below: Piece, size: number): number =>
     above.kind === 'title'
       ? (heading?.gap ?? 0)
@@ -574,48 +629,63 @@ function explanation(context: TemplateContext, ink: Ink, band: number): NodeDraf
     );
 
   const sizes = sizesBetween(context, 'body');
-  const room = bounds.bottom - bounds.top;
   const size =
     sizes.find((tried) => total(piecesAt(tried), tried) <= room) ?? sizes[sizes.length - 1]!;
-  // No paragraph ends on one word (Tyto ADR 0167): each by a word moved down or its letter
-  // spacing, at the size they share, as long as the block still fits; a word nothing within
-  // the limits clears is reported.
-  let settings: Settings = new Map();
+  // No paragraph ends on one word (Tyto ADR 0167): each in turn, by a word moved down or its
+  // letter spacing, at the size they share, as long as the block still fits; a word nothing
+  // within the limits clears is reported.
   const fitsAtSize = total(piecesAt(size), size) <= room;
   const { tracking } = orphanLimits(context);
-  for (let index = 0; index < paragraphTexts.length; index += 1) {
+  const settings = paragraphs.reduce<Settings>((done, entry) => {
     const settled = settle({
       size,
       measure: context.measure,
       limits: { shrink: 0, tracking },
       layout: (setting) => {
-        const tried = new Map(settings);
-        tried.set(index, {
+        const tried = new Map(done);
+        tried.set(entry.index, {
           letterSpacing: setting.letterSpacing,
           ...(setting.runs === undefined ? {} : { runs: setting.runs }),
         });
         const height = total(piecesAt(size, tried), size);
-        const text = paragraphTexts[index]!;
+        const text = paragraphAt(entry, size, tried, 0);
         return { text, fits: !fitsAtSize || height <= room, laid: tried as Settings };
       },
     });
-    settings = settled.laid;
     reportOrphan(context.report, settled.orphan);
-  }
+    return settled.laid;
+  }, new Map());
   const pieces = piecesAt(size, settings);
   const height = total(pieces, size);
-  if (height > bounds.bottom - bounds.top)
-    reportOverflow(context.report, bounds.top + height, bounds.bottom);
+  if (height > room) reportOverflow(context.report, bounds.top + height, bounds.bottom);
   // Centred on the reference's line, then held inside the room.
   const top = Math.max(bounds.top, Math.min(BODY.centre - height / 2, bounds.bottom - height));
-  let y = top;
-  return pieces.flatMap((piece, index) => {
-    if (index > 0) y += gapBetween(pieces[index - 1]!, piece, size);
-    const nodes = piece.place(y);
-    y += piece.height;
-    return nodes;
-  });
+  // Each piece's top, one after the other: a picture rounds its own to a whole pixel, which a
+  // stack of the kit could not do, since it places a child by its offset inside the stack.
+  const tops = pieces.reduce<number[]>(
+    (done, piece, index) =>
+      index === 0
+        ? [top]
+        : [
+            ...done,
+            done[index - 1]! +
+              pieces[index - 1]!.height +
+              gapBetween(pieces[index - 1]!, piece, size),
+          ],
+    [],
+  );
+  return pieces.flatMap((piece, index) => piece.place(tops[index]!));
 }
+
+/** A paragraph of the explanation, by its index among the slide's paragraphs. */
+interface ParagraphEntry {
+  readonly kind: 'paragraph';
+  readonly line: RichText;
+  readonly index: number;
+}
+
+/** What an explanation draws, in order: its paragraphs and its pictures. */
+type Entry = ParagraphEntry | { readonly kind: 'picture'; readonly piece: Piece };
 
 /**
  * With `{titulo}`, the slide's first written line is its title, drawn over the rest; without
@@ -648,12 +718,13 @@ function slideTitle(
   written: RichText,
   color: string,
 ): Piece & { readonly gap: number } {
-  const words = capitals(plain(written).trim());
+  const upper = capitals(written);
+  const words = plain(upper).trim();
   const marks = highlightsFromValues(context, HIGHLIGHT_SPEC, undefined, FACES).with({
     bold: { weight: BLACK, color },
   });
   const runsAt = (size: number): TextRun[] =>
-    capitalRuns(runsOf(written, { font: FACE, size, weight: BLACK, color }, marks.options));
+    trimmedRuns(runsOf(upper, { font: FACE, size, weight: BLACK, color }, marks.options));
   const draftAt = (setting: Setting, capTop: number) =>
     textRuns('titulo-lamina', setting.runs ?? runsAt(setting.size), {
       x: BODY.x,
@@ -755,119 +826,64 @@ export const FRAME = {
 
 /**
  * The frame's shadow, questao-estrategica's: 16 % dark, cast down and right by a frame 20 px
- * narrower on every side (`spread`), so it shows under the frame and not above it.
+ * narrower on every side, so it shows under the frame and not above it. Its offsets, blur and
+ * spread are the kit's `framedPicture` defaults, written from the same frame.
  */
-const SHADOW = {
-  kind: 'shadow',
-  x: 17,
-  y: 47,
-  blur: 12,
-  spread: -20,
-  color: { r: 0, g: 0, b: 0, a: 0.16 },
-} as const;
+const SHADOW = { r: 0, g: 0, b: 0, a: 0.16 } as const;
 
 /**
- * A picture in the frame: a border in `border` on the top, the right and the foot, a bar down
- * the left, and the inside's two left corners rounded where they meet the bar. The inside is as
- * tall as the picture's own shape makes it at the inside's width (Tyto ADR 0158), held between
- * `PICTURE_SHAPES`, and the picture is fitted whole on `paper`. The border, the bar and the
- * rounding are one outline drawn over the picture (`frameOutline`), so a photo that fills the
- * inside is cut to the same corners. `moldura` under it only casts the shadow.
+ * The picture's file is fitted whole into its shape, as this art has always drawn it. The kit's
+ * own default (`auto`) covers a picture that took the file's own shape instead, which removes the
+ * half-pixel seam questao-estrategica showed (TYTO-608); that changes pixels here, so it is the
+ * maintainer's call and not this recomposition's.
  */
-export function framedPicture(
-  asset: AssetRef,
-  y: number,
-  inks: { readonly border: string; readonly paper: string },
-): { readonly nodes: NodeDraft[]; readonly height: number } {
-  const width = FRAME.w - FRAME.side - FRAME.border;
-  const natural = imageHeight(asset, width, width / 2);
-  const clamped = Math.min(
-    width / PICTURE_SHAPES.tallest,
-    Math.max(width / PICTURE_SHAPES.widest, natural),
+const PICTURE_FIT = 'contain';
+
+/**
+ * A picture in the frame, the kit's `framedPicture` with this art's numbers: a border on the
+ * top, the right and the foot, a bar down the left, and the inside's two left corners rounded
+ * where they meet the bar. The inside is as tall as the picture's own shape makes it at the
+ * inside's width (Tyto ADR 0158), held between `PICTURE_SHAPES`, and the picture sits on `paper`.
+ */
+function framedPiece(asset: AssetRef, ink: Ink): Piece {
+  const drawn = framedPicture(
+    asset,
+    { width: FRAME.w, height: Infinity },
+    { border: solid(ink('deep')), paper: solid(ink('paper')), shadow: SHADOW },
+    {
+      ...PICTURE_SHAPES,
+      fit: PICTURE_FIT,
+      border: FRAME.border,
+      side: FRAME.side,
+      radius: FRAME.radius,
+    },
+    { names: { frame: 'moldura', paper: 'fundo-imagem', image: 'imagem', outline: 'contorno' } },
   );
-  const size = { w: width, h: Math.round(clamped) };
-  const height = size.h + 2 * FRAME.border;
-  const inside = { x: FRAME.x + FRAME.side, y: y + FRAME.border };
-  return {
-    nodes: [
-      rect({
-        name: 'moldura',
-        size: { w: FRAME.w, h: height },
-        fill: solid(inks.border),
-        effects: [SHADOW],
-        transform: { x: FRAME.x, y },
-      }),
-      rect({ name: 'fundo-imagem', size, fill: solid(inks.paper), transform: inside }),
-      image({ name: 'imagem', asset, size, fit: 'contain', transform: inside }),
-      vector({
-        name: 'contorno',
-        geometry: { kind: 'path', d: frameOutline({ w: FRAME.w, h: height }), fillRule: 'evenodd' },
-        size: { w: FRAME.w, h: height },
-        fill: solid(inks.border),
-        transform: { x: FRAME.x, y },
-      }),
-    ],
-    height,
-  };
-}
-
-/**
- * The frame's ink as one shape, in the frame's own coordinates: the whole frame less the inside,
- * whose two left corners are rounded by `FRAME.radius`. One shape, so the border, the bar and the
- * corners share their edges: drawn as separate pieces over the paper, each piece was blended on
- * its own where an edge fell inside a pixel, and at a fractional scale (a preview, a 125 %
- * screen) a light seam showed along the corners (measured 2026-11-04).
- */
-export function frameOutline(size: { readonly w: number; readonly h: number }): string {
-  const r = FRAME.radius;
-  const left = FRAME.side;
-  const right = size.w - FRAME.border;
-  const top = FRAME.border;
-  const foot = size.h - FRAME.border;
-  return [
-    `M0 0H${size.w}V${size.h}H0Z`,
-    `M${left + r} ${top}H${right}V${foot}H${left + r}`,
-    `A${r} ${r} 0 0 1 ${left} ${foot - r}V${top + r}A${r} ${r} 0 0 1 ${left + r} ${top}Z`,
-  ].join('');
-}
-
-/** A framed picture as a block of the explanation, from its frame's top. */
-function picturePiece(asset: AssetRef, ink: Ink): Piece {
-  const inks = { border: ink('deep'), paper: ink('paper') };
   return {
     kind: 'picture',
-    height: framedPicture(asset, 0, inks).height,
+    height: drawn.height,
     // On a whole pixel: at a fractional top the border's and the corners' edges are blended,
     // and a 1 px line of the paper under them shows through the corner (measured 2026-11-04).
-    place: (y) => framedPicture(asset, Math.round(y), inks).nodes,
+    place: (y) => [at(FRAME.x, Math.round(y), drawn)],
   };
 }
 
 /**
  * A picture without the frame, `::imagem {sem-quadro} ./foto.png` (the maintainer,
- * 2026-11-04): at the paragraphs' place and width, as tall as its shape makes it between the
- * same 3:1 and square, fitted whole, with nothing drawn around it.
+ * 2026-11-04): the kit's `barePicture` at the paragraphs' place and width, as tall as its shape
+ * makes it between the same 3:1 and square, fitted whole, with nothing drawn around it.
  */
 function barePiece(asset: AssetRef): Piece {
-  const natural = imageHeight(asset, BODY.width, BODY.width / 2);
-  const height = Math.round(
-    Math.min(
-      BODY.width / PICTURE_SHAPES.tallest,
-      Math.max(BODY.width / PICTURE_SHAPES.widest, natural),
-    ),
+  const drawn = barePicture(
+    asset,
+    { width: BODY.width, height: Infinity },
+    { ...PICTURE_SHAPES, fit: PICTURE_FIT },
+    { name: 'imagem' },
   );
   return {
     kind: 'picture',
-    height,
-    place: (y) => [
-      image({
-        name: 'imagem',
-        asset,
-        size: { w: BODY.width, h: height },
-        fit: 'contain',
-        transform: { x: BODY.x, y: Math.round(y) },
-      }),
-    ],
+    height: drawn.height,
+    place: (y) => [at(BODY.x, Math.round(y), drawn)],
   };
 }
 
@@ -982,11 +998,10 @@ const ROW_TEXT = { x: 443, size: 29.98, lineHeight: 38.68 / 29.98, letterSpacing
 const ICON_STROKE = 4.5;
 
 /**
- * The sign-off's four rows: like, tag, save and share, each an outlined icon in `ink` (filled
- * with `inside`, the colour under it, since a shape with no fill paints its inside black) and
- * its words.
+ * The sign-off's four rows: like, tag, save and share, each an outlined icon in `ink`, the
+ * kit's `icon` with this art's own outlines (its inside left empty), and its words.
  */
-export function iconSignOff(inks: { readonly ink: string; readonly inside: string }): NodeDraft[] {
+export function iconSignOff(inks: { readonly ink: string }): NodeDraft[] {
   // Laid out by the kit's `table` (TYTO-881): an icon column and a words column, a row per icon.
   // The reference's rows are not evenly spaced and its icons not on one line, so each row is as
   // tall as the step to the next one's top and each cell draws at the reference's own offsets.
@@ -1013,14 +1028,20 @@ export function iconSignOff(inks: { readonly ink: string; readonly inside: strin
             block(
               width,
               height,
-              vector({
-                name: row.name,
-                geometry: { kind: 'path', d: row.d, fillRule: 'nonzero' },
-                size: { w: row.icon.w, h: row.icon.h },
-                fill: solid(inks.inside),
-                stroke: { paint: solid(inks.ink), width: ICON_STROKE, align: 'center' },
-                transform: { x: row.icon.x - left, y: 0 },
-              }),
+              at(
+                row.icon.x - left,
+                0,
+                icon(
+                  {
+                    box: { w: row.icon.w, h: row.icon.h },
+                    d: row.d,
+                    paint: { kind: 'stroke', width: ICON_STROKE },
+                  },
+                  row.icon.h,
+                  inks.ink,
+                  row.name,
+                ),
+              ),
             ),
         },
         {
@@ -1054,18 +1075,49 @@ const SIGN_OFF_SIGNATURE_TOP = 1229.5;
 /** The signature at the foot: Light 25.66 px, centred, letter spacing 0.2 em. */
 export const SIGNATURE = { size: 25.66, letterSpacing: 25.66 * 0.2 } as const;
 
-/** The brand kit's signature, centred on the slide with its capitals at `capTop`. */
-export function footSignature(brand: BrandKit, capTop: number, color: string): TextDraft {
-  return textAt('assinatura', signatureOf(brand), {
-    x: 0,
-    capTop,
-    size: SIGNATURE.size,
-    weight: LIGHT,
-    color,
-    width: SLIDE_WIDTH,
-    align: 'center',
-    letterSpacing: SIGNATURE.letterSpacing,
-  });
+/** The brand kit's signature on one line as wide as the slide, centred, anchored at its capitals. */
+export function footSignature(brand: BrandKit, color: string): Block {
+  return signatureLine(
+    signatureOf(brand),
+    { width: SLIDE_WIDTH, height: Infinity },
+    { font: FACE, weight: LIGHT, color },
+    { size: SIGNATURE.size, letterSpacing: SIGNATURE.letterSpacing },
+    { name: 'assinatura' },
+  );
+}
+
+type Size = { readonly w: number; readonly h: number };
+
+/**
+ * The foot of an explanation or of the sign-off, the kit's carousel footer: the signature with
+ * its capitals at `capTop` and, on an explanation that is not the last, the arrow on. Both are
+ * the reference's places on the whole slide, so each is held at its distance from the slide's
+ * foot, and a seal (`page` shorter than `slide`) raises them by its band.
+ */
+function footer(
+  brand: BrandKit,
+  sizes: { readonly slide: Size; readonly page: Size },
+  capTop: number,
+  color: string,
+  arrow?: Block & { readonly box: ArrowBox },
+): Block {
+  const { slide, page } = sizes;
+  return carouselFooter(
+    { width: page.w, height: page.h },
+    {
+      signature: footSignature(brand, color),
+      ...(arrow === undefined ? {} : { trailing: arrow }),
+    },
+    {
+      signatureFromFoot: slide.h - capTop,
+      ...(arrow === undefined
+        ? {}
+        : {
+            trailingFromFoot: slide.h - (arrow.box.y + arrow.box.h),
+            trailingInset: slide.w - (arrow.box.x + arrow.box.w),
+          }),
+    },
+  );
 }
 
 interface ArrowBox {
@@ -1077,19 +1129,17 @@ interface ArrowBox {
   readonly shaft: number;
 }
 
-/** An arrow pointing on: a shaft and a triangular head 0.64 of its height long. */
-function arrow(box: ArrowBox, color: string): NodeDraft {
-  const head = Math.round(box.h * 0.64);
-  const top = (box.h - box.shaft) / 2;
-  const neck = box.w - head;
-  const d = `M0 ${top}H${neck}V0L${box.w} ${box.h / 2}L${neck} ${box.h}V${top + box.shaft}H0Z`;
-  return vector({
-    name: 'seta',
-    geometry: { kind: 'path', d, fillRule: 'nonzero' },
-    size: { w: box.w, h: box.h },
-    fill: solid(color),
-    transform: { x: box.x, y: box.y },
-  });
+/** The kit's arrow pointing on, in `box`'s size: a shaft and a head 0.64 of its height long. */
+function nextArrow(box: ArrowBox, color: string): Block & { readonly box: ArrowBox } {
+  return {
+    ...arrowShape(
+      { w: box.w, h: box.h },
+      solid(color),
+      { shaft: box.shaft, headRatio: 0.64 },
+      { name: 'seta' },
+    ),
+    box,
+  };
 }
 
 interface Box {
@@ -1111,31 +1161,38 @@ interface Placed extends Box {
 /** A plain text, one run per line, placed by the top of its capitals. */
 function textAt(name: string, words: string, placed: Placed): TextDraft {
   const style = { font: FACE, size: placed.size, weight: placed.weight, color: placed.color };
-  const [first = '', ...others] = words.split('\n');
-  return textRuns(
-    name,
-    [run(first, style), ...others.flatMap((line) => [lineBreak(), run(line, style)])],
-    placed,
-  );
+  return textRuns(name, plainRuns(words, style), placed);
 }
 
+/**
+ * The runs set by the kit's `capText`, its first line's capitals at (`x`, `capTop`). No runs is
+ * one empty Light run, so an empty line still draws a text that measures as one line.
+ */
 function textRuns(
   name: string,
   runs: readonly TextRun[],
   placed: Box & { readonly size: number },
 ): TextDraft {
-  const lineHeight = placed.lineHeight ?? 1;
-  const [head, ...tail] = runs;
   const empty = run('', { font: FACE, size: placed.size, weight: LIGHT, color: '#000000' });
-  return text({
-    name,
-    runs: [head ?? empty, ...tail],
-    ...(placed.width === undefined ? {} : { box: { w: placed.width } }),
-    align: placed.align ?? 'left',
-    lineHeight,
-    letterSpacing: placed.letterSpacing ?? 0,
-    transform: { x: placed.x, y: placed.capTop - capOffset(placed.size, lineHeight) },
-  });
+  const laid = capText(
+    atLeastOne(runs) ?? [empty],
+    { width: placed.width ?? Infinity, height: Infinity },
+    {
+      size: placed.size,
+      lineHeight: placed.lineHeight ?? 1,
+      align: placed.align ?? 'left',
+      letterSpacing: placed.letterSpacing ?? 0,
+    },
+    // Placed by its capitals, so its line count changes nothing here: one, not measured.
+    { name, lines: 1 },
+  );
+  return textOf(at(placed.x, placed.capTop - anchorOf(laid).capTop, laid));
+}
+
+/** `capText` draws one text node, and `at` moves it: a text, which `measure` takes. */
+function textOf(node: NodeDraft): TextDraft {
+  if (node.kind !== 'text') throw new Error(`voce-conhece: '${node.kind}' where a text was set.`);
+  return node;
 }
 
 /**
@@ -1158,11 +1215,4 @@ function measuredLines(
     return sum + Math.max(1, Math.ceil(characters / perLine));
   }, 0);
   return Math.max(1, count);
-}
-
-/** This slide's written lines as rich text, the empty ones dropped. */
-function slideRichLines(context: TemplateContext): RichText[] {
-  const value = context.slots['lamina']?.value;
-  if (value?.kind !== 'rich-text') return [];
-  return lines(value.text).filter((line) => plain(line).trim() !== '');
 }

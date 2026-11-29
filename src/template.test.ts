@@ -23,6 +23,9 @@ interface Options {
   readonly count?: number;
   readonly measure?: (node: unknown) => { lines: number; width: number } | undefined;
   readonly report?: (item: unknown) => void;
+  /** A picture in the `imagem` slot, from a host that hands no order of blocks. */
+  readonly imagem?: AssetRef;
+  readonly brand?: TemplateContext['brand'];
 }
 
 function contextOf(text: RichText, options: Options = {}): TemplateContext {
@@ -45,11 +48,20 @@ function contextOf(text: RichText, options: Options = {}): TemplateContext {
       ...(options.selo === undefined
         ? {}
         : { selo: { name: 'selo', value: { kind: 'image', asset: options.selo } } }),
+      ...(options.imagem === undefined
+        ? {}
+        : {
+            imagem: {
+              name: 'imagem',
+              adjustments: [],
+              value: { kind: 'image', asset: options.imagem },
+            },
+          }),
     },
     adjustments: options.adjustments ?? {},
     values: options.values ?? {},
     ...(options.colors === undefined ? {} : { colors: options.colors }),
-    brand: noBrandKit,
+    brand: options.brand ?? noBrandKit,
     measure: options.measure ?? (() => undefined),
     report: options.report ?? (() => undefined),
   } as unknown as TemplateContext;
@@ -757,5 +769,146 @@ describe('the seal (TYTO-480)', () => {
       expect(build(firstSealed)).toEqual(build(first));
       expect(JSON.stringify(build(lastOf(flags, false)))).not.toContain('"name":"seal"');
     }
+  });
+});
+
+describe('what the perturbation phase found uncaught (TYTO-897)', () => {
+  const cover = (text: RichText, options: Options = {}) =>
+    contextOf(text, { ...options, adjustments: { capa: true } });
+  type Drawn = Node & {
+    letterSpacing?: number;
+    fit?: string;
+    effects?: readonly { kind: string; color?: { a?: number } }[];
+  };
+  const find = (context: TemplateContext, name: string) =>
+    named(context, name) as Drawn | undefined;
+
+  it("draws the cover's title in the brand kit's accent when the kit has one", () => {
+    const brand = { ...noBrandKit, colors: { accent: '#ff0066' } };
+    const runs = find(
+      cover([...words('Lead'), brk, ...words('Título')], { brand }),
+      'titulo',
+    )?.runs;
+
+    expect(hex(runs?.[0])).toBe('#ff0066');
+  });
+
+  it("covers the slide with the configuration's cover-background, the whole slide", () => {
+    const picture = asset('capa', 1080, 1350);
+    const drawnPicture = find(
+      cover([...words('Lead'), brk, ...words('T')], {
+        values: { 'cover-background': picture },
+      }),
+      'fundo',
+    );
+
+    expect(drawnPicture?.size).toEqual({ w: 1080, h: 1350 });
+    expect(find(cover([...words('Lead'), brk, ...words('T')]), 'fundo')).toBeUndefined();
+  });
+
+  it("covers the cover's picture, whatever the file's shape", () => {
+    const fundo = asset('capa', 2000, 1000);
+
+    expect(find(cover([...words('Lead'), brk, ...words('T')], { fundo }), 'fundo')?.fit).toBe(
+      'cover',
+    );
+  });
+
+  it("sets the cover's title with no letter spacing when no orphan moves it", () => {
+    const title = find(cover([...words('Lead'), brk, ...words('Ponte rolante')]), 'titulo');
+
+    expect(title?.letterSpacing ?? 0).toBe(0);
+  });
+
+  it("sets an overflowing cover's title at the floor with no letter spacing", () => {
+    const reported: unknown[] = [];
+    const long = Array.from({ length: 40 }, () => 'Palavras').join(' ');
+    const title = find(
+      cover([...words('Lead'), brk, ...words(long)], { report: (item) => reported.push(item) }),
+      'titulo',
+    );
+
+    expect(reported).toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: 'W_TEMPLATE_OVERFLOW' })]),
+    );
+    expect(title?.letterSpacing ?? 0).toBe(0);
+  });
+
+  it('moves the title down by the lines a wrapped lead takes', () => {
+    const titleTop = (lead: string) =>
+      find(cover([...words(lead), brk, ...words('Ponte')]), 'titulo')?.transform?.y ?? Number.NaN;
+    const short = titleTop('Você sabe');
+    const long = titleTop('Você sabe a diferença entre estas duas coisas tão parecidas assim');
+
+    expect(long).toBeGreaterThan(short + 30);
+  });
+
+  it('drops an empty line instead of drawing an empty paragraph', () => {
+    const context = contextOf([...words('a'), brk, ...words('   '), brk, ...words('b')]);
+
+    expect(drawn(context).filter((node) => node.name?.startsWith('paragrafo'))).toHaveLength(2);
+  });
+
+  it('draws the picture of a host that hands no order of blocks, after the text', () => {
+    const nodes = drawn(contextOf(words('Um parágrafo.'), { imagem: asset('p', 200, 100) }));
+    const names = nodes.map((node) => node.name);
+
+    expect(names).toContain('imagem');
+    expect(names.indexOf('imagem')).toBeGreaterThan(names.indexOf('paragrafo-1'));
+  });
+
+  it('holds an overflowing block inside the room under the logo, not centred above it', () => {
+    const dense = Array.from({ length: 14 }, (_, index) => [
+      ...words(`Parágrafo ${index} com palavras bastantes para ocupar a linha toda.`),
+      brk,
+    ]).flat();
+    const first = find(contextOf(dense), 'paragrafo-1');
+
+    // The room starts 70 px under the logo's foot (76 + 59): the first text stands under it.
+    expect(first?.transform?.y ?? Number.NaN).toBeGreaterThanOrEqual(76 + 59 + 70 - 40);
+  });
+
+  it('shrinks a {titulo} whose longest word is wider than the paragraphs, never under 40', () => {
+    const title = find(
+      contextOf([...words('Anticonstitucionalissimamente'), brk, ...words('x')], {
+        adjustments: { titulo: true },
+      }),
+      'titulo-lamina',
+    );
+    const size = title?.runs?.[0]?.size ?? Number.NaN;
+
+    expect(size).toBeLessThan(56 * 0.92);
+    expect(size).toBeGreaterThanOrEqual(40);
+  });
+
+  it("cuts the spaces around a {titulo}'s words", () => {
+    const title = find(
+      contextOf([...words('  Na prática  '), brk, ...words('x')], {
+        adjustments: { titulo: true },
+      }),
+      'titulo-lamina',
+    );
+
+    expect(title?.runs?.map((run) => run.text).join('')).toBe('NA PRÁTICA');
+  });
+
+  it("casts the frame's shadow, 16 % dark", () => {
+    const nodes = drawn(
+      contextOf(words('x'), {
+        blocks: [
+          {
+            kind: 'slot',
+            slot: {
+              name: 'imagem',
+              adjustments: [],
+              value: { kind: 'image', asset: asset('p', 200, 100) },
+            },
+          },
+        ],
+      }),
+    ) as Drawn[];
+    const shadows = nodes.flatMap((node) => node.effects ?? []).filter((e) => e.kind === 'shadow');
+
+    expect(shadows.map((shadow) => shadow.color?.a)).toEqual([0.16]);
   });
 });

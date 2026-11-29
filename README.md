@@ -67,8 +67,11 @@ formats: [grid]
   `W_TEMPLATE_OVERFLOW` when not even the floor does. `fundo: ./arte.png` in the frontmatter
   is a 1080 × 1350 picture under the words, full bleed; without it the cover is flat `deep`.
 - **An explanation**, an unmarked `::lamina`: each line one paragraph. `**x**` is a highlight
-  at the highlight's weight and colour; `{cor:azul}x{/}`, `vermelho`, `verde` and `ocre` are
-  the four coloured ones, at the same weight. Math is written as Unicode characters (`ΔT`,
+  at the highlight's weight and colour (`destaque`); `{cor:azul}x{/}`, `vermelho`, `verde` and
+  `ocre` are the four coloured ones, and `{cor:destaque}x{/}`, `destaque-2` and `destaque-3`
+  the configuration's, all at the same weight. A `{cor:…}` name the brief defines under
+  `colors:` is drawn in its colour (Tyto ADR 0233); a name the template has keeps the
+  template's. Math is written as Unicode characters (`ΔT`,
   `·`, `≤`, `∇`, `ε₀`): a glyph CircularXX lacks is drawn in Tyto's bundled symbol faces,
   Noto Sans Math and then Source Sans 3 (Tyto ADR 0168). The paragraphs are set at the largest size between `body-floor` and
   `body-ceiling` (the reference's 40 px) that fits between the logo and the footer, and the
@@ -77,8 +80,8 @@ formats: [grid]
   paragraphs as the cover's title is (Black, capitals), in `slide-title-color` (`#204e72`, the
   deep colour, never the brand kit's accent), at the largest size between `slide-title-floor`
   and `slide-title-ceiling` at which no word runs past the paragraphs. It keeps the brief's
-  marks: `{cor:verde}x{/}` and the other three are drawn in their `mark-cor-*` colours, still
-  Black. `**x**` changes nothing visible there: the heading is already at the heaviest face,
+  marks: `{cor:verde}x{/}` and the other three are drawn in their `mark-cor-*` colours, and
+  `{cor:destaque}x{/}` and its two siblings in theirs, still Black. `**x**` changes nothing visible there: the heading is already at the heaviest face,
   and bold takes the title's colour.
 - **Pictures**: `::imagem ./figura.png` after the slide's `::lamina` shows the file where it is
   written among the lines, in questao-estrategica's frame (a border with a bar down the left,
@@ -113,9 +116,10 @@ which Tyto has no face for: it is Black (900), the maintainer's call.
 
 `templates/voce-conhece/manifest.yaml` declares, as `values` (Tyto ADR 0153):
 
-- eleven colours: `deep` (the cover's and the sign-off's), `accent`, `slide-title-color` (an
-  explanation's `{titulo}`, 0.5.0), `on-deep`, `paper`, `body-ink`, `highlight-color` (`**x**`)
-  and the four `mark-cor-azul`, `-vermelho`, `-verde` and `-ocre`, the names every Tyto template shares (0.4.0 renamed them from `highlight-ink` and
+- fourteen colours: `deep` (the cover's and the sign-off's), `accent`, `slide-title-color` (an
+  explanation's `{titulo}`, 0.5.0), `on-deep`, `paper`, `body-ink`, `destaque` (`**x**` and
+  `{cor:destaque}`), `destaque-2` and `destaque-3` (their `{cor:…}`, default `destaque`'s),
+  `highlight-color` (`destaque`'s old name; `destaque` wins when both are set) and the four `mark-cor-azul`, `-vermelho`, `-verde` and `-ocre`, the names every Tyto template shares (0.4.0 renamed them from `highlight-ink` and
   `highlight-<colour>`: a configuration that set the old names sets the new ones). The accent is the brand kit's when it has one (Tyto ADR 0155); `#1d9ad5` is a
   neutral stand-in.
 - `highlight-weight` (500): set at the nearest of the faces the manifest lists.

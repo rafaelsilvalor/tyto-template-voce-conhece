@@ -5237,14 +5237,14 @@ var memo = {
     (_a3 = inst._zod).deferred ?? (_a3.deferred = []);
     inst._zod.deferred.push(() => {
       const base2 = inst._zod.parse;
-      const wrapped = (payload, ctx) => {
+      const wrapped2 = (payload, ctx) => {
         if (ctx.direction !== "backward" && isBackEdge(ctx, payload.value))
           throw new $ZodCyclicError();
         return base2(payload, ctx);
       };
-      inst._zod.parse = wrapped;
+      inst._zod.parse = wrapped2;
       if (inst._zod.run === base2)
-        inst._zod.run = wrapped;
+        inst._zod.run = wrapped2;
     });
   },
   attach(inst) {
@@ -5256,12 +5256,12 @@ var memo = {
     (_a3 = inst._zod).deferred ?? (_a3.deferred = []);
     inst._zod.deferred.push(() => {
       const base2 = inst._zod.parse;
-      const wrapped = (payload, ctx) => {
+      const wrapped2 = (payload, ctx) => {
         if (isRecursiveInst === void 0) {
           const walked = isRecursive(inst, /* @__PURE__ */ new Set(), false);
           if (walked === NONE) {
             inst._zod.parse = base2;
-            if (inst._zod.run === wrapped)
+            if (inst._zod.run === wrapped2)
               inst._zod.run = base2;
             return base2(payload, ctx);
           }
@@ -5315,9 +5315,9 @@ var memo = {
           entry.issues = result.issues.length ? cloneIssues(result.issues) : NO_ISSUES;
         return result;
       };
-      inst._zod.parse = wrapped;
+      inst._zod.parse = wrapped2;
       if (inst._zod.run === base2)
-        inst._zod.run = wrapped;
+        inst._zod.run = wrapped2;
     });
   }
 };
@@ -7901,8 +7901,8 @@ var error20 = () => {
       case "invalid_union":
         return "\u05E7\u05DC\u05D8 \u05DC\u05D0 \u05EA\u05E7\u05D9\u05DF";
       case "invalid_element": {
-        const place = withDefinite(issue2.origin ?? "array");
-        return `\u05E2\u05E8\u05DA \u05DC\u05D0 \u05EA\u05E7\u05D9\u05DF \u05D1${place}`;
+        const place2 = withDefinite(issue2.origin ?? "array");
+        return `\u05E2\u05E8\u05DA \u05DC\u05D0 \u05EA\u05E7\u05D9\u05DF \u05D1${place2}`;
       }
       default:
         return `\u05E7\u05DC\u05D8 \u05DC\u05D0 \u05EA\u05E7\u05D9\u05DF`;
@@ -12988,7 +12988,7 @@ function withParser(schema, parser) {
   const clone2 = clone(schema);
   const liveRun = schema._zod.run;
   const originalRun = liveRun.__originalRun ?? liveRun;
-  const wrapped = (payload, ctx) => {
+  const wrapped2 = (payload, ctx) => {
     if (ctx?.async || ctx?.direction === "backward" || ctx?.skipChecks || ctx?.[FALLBACK_FLAG]) {
       return originalRun(payload, ctx);
     }
@@ -13004,10 +13004,10 @@ function withParser(schema, parser) {
       ctx[FALLBACK_FLAG] = true;
     return originalRun(payload, ctx);
   };
-  wrapped.__originalRun = originalRun;
+  wrapped2.__originalRun = originalRun;
   clone2._zod.bag.fallbackRun = originalRun;
   clone2._zod.bag.validator = parser;
-  clone2._zod.run = wrapped;
+  clone2._zod.run = wrapped2;
   if (!liveRun.__originalRun)
     installCompiledUserMethods(clone2, schema, parser);
   return clone2;
@@ -19721,7 +19721,7 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-core@0.59.0/node_modules/@rafaelsilvalor/tyto-core/dist/chunk-NUEMZ7BR.js
+// node_modules/.pnpm/@rafaelsilvalor+tyto-core@0.61.0/node_modules/@rafaelsilvalor/tyto-core/dist/chunk-CSHH4RXZ.js
 var SVG_MARKUP_WAY_OUT = "only flat shapes painted by presentation attributes are inlined: draw it as a contour (a vector of kind 'path'), place it as a PNG, or re-export it from Illustrator with Styling set to Presentation Attributes";
 var diagnosticCodes = {
   // Three syntax codes and not one, because fatality is a property of the code and one
@@ -20918,6 +20918,14 @@ var diagnosticCodes = {
     fatal: false,
     fatality: "A warning never replaces a value (ADR 0013)."
   },
+  W_TEMPLATE_MARK_UNKNOWN: {
+    severity: "warning",
+    summary: "A colour mark names a colour neither the template nor the brief's `colors` defines.",
+    template: "Artwork '{artwork}' in format '{format}': mark '{family}:{name}' names a colour neither template '{template}' nor the brief's colors defines; the text keeps the colour around it.",
+    spec: "docs/adr/0233-a-brief-may-name-its-own-colours.md",
+    fatal: false,
+    fatality: "The text is still drawn, in the style around it, as an unmapped mark always was (ADR 0013)."
+  },
   W_EXTERNAL_ART_MISSING: {
     severity: "warning",
     summary: "A slot whose art is painted outside Tyto has no file yet, and an outlined box stands in for it (ADR 0220).",
@@ -20935,6 +20943,14 @@ var diagnosticCodes = {
     spec: "docs/adr/0153-a-template-declares-its-configurable-values-in-its-manifest.md",
     fatal: false,
     fatality: "A warning never replaces a value (ADR 0013)."
+  },
+  W_BRIEF_COLOR_INVALID: {
+    severity: "warning",
+    summary: "An entry of a brief's `colors` is not a colour name and a hex colour.",
+    template: "Colour '{name}' in the brief's colors {problem}; it is ignored.",
+    spec: "docs/adr/0233-a-brief-may-name-its-own-colours.md",
+    fatal: false,
+    fatality: "A refused entry costs that entry alone; a warning never replaces a value (ADR 0013)."
   },
   W_TEMPLATE_VALUE_INVALID: {
     severity: "warning",
@@ -22211,7 +22227,15 @@ function run(text2, options) {
     weight: options.weight ?? 400,
     style: options.style ?? "normal",
     color: paintOf(options.color),
-    ...options.decoration !== void 0 ? { decoration: options.decoration } : {}
+    ...options.decoration !== void 0 ? { decoration: options.decoration } : {},
+    ...options.box !== void 0 ? { box: boxOf(options.box) } : {}
+  };
+}
+function boxOf(box) {
+  return {
+    paint: typeof box.paint === "object" && "kind" in box.paint ? box.paint : { kind: "solid", color: color(box.paint) },
+    padding: { x: box.padding.x, over: box.padding.over, under: box.padding.under },
+    ...box.radius !== void 0 ? { radius: box.radius } : {}
   };
 }
 function lineBreak() {
@@ -22237,7 +22261,11 @@ function samePaint(a, b) {
   }
 }
 var sameFont = (a, b) => a.family === b.family && a.source === b.source && a.path === b.path;
-var sameStyle = (a, b) => a.size === b.size && a.weight === b.weight && a.style === b.style && a.decoration === b.decoration && sameFont(a.font, b.font) && samePaint(a.color, b.color);
+function sameBox(a, b) {
+  if (a === void 0 || b === void 0) return a === b;
+  return a.padding.x === b.padding.x && a.padding.over === b.padding.over && a.padding.under === b.padding.under && a.radius === b.radius && samePaint(a.paint, b.paint);
+}
+var sameStyle = (a, b) => a.size === b.size && a.weight === b.weight && a.style === b.style && a.decoration === b.decoration && sameFont(a.font, b.font) && samePaint(a.color, b.color) && sameBox(a.box, b.box);
 function absorbedByPrevious(target, produced, range) {
   const previous = target[target.length - 1];
   if (previous === void 0 || previous.kind !== "text") return false;
@@ -22319,7 +22347,7 @@ function imageValue(context, name) {
   return typeof value === "object" && "hash" in value ? value : void 0;
 }
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-core@0.59.0/node_modules/@rafaelsilvalor/tyto-core/dist/template.js
+// node_modules/.pnpm/@rafaelsilvalor+tyto-core@0.61.0/node_modules/@rafaelsilvalor/tyto-core/dist/template.js
 function base(options) {
   return {
     transform: { ...identityTransform, ...options.transform },
@@ -22421,7 +22449,7 @@ function frame(options) {
   };
 }
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.0/node_modules/@rafaelsilvalor/tyto-house-style/dist/chunk-3KKHXN6D.js
+// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.6/node_modules/@rafaelsilvalor/tyto-house-style/dist/chunk-3KKHXN6D.js
 var PAPER = "#fbfbfb";
 var INK = "#000000";
 var ZEBRA = "#f2f2f4";
@@ -22458,7 +22486,53 @@ var BODY = {
 };
 var OPTICAL_DROP = 0.15;
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-template-kit@0.24.0/node_modules/@rafaelsilvalor/tyto-template-kit/dist/index.js
+// node_modules/.pnpm/@rafaelsilvalor+tyto-template-kit@0.29.0/node_modules/@rafaelsilvalor/tyto-template-kit/dist/index.js
+function columnOrder(entries, order) {
+  if (order === void 0) return [...entries];
+  const byName = new Map(entries.map((entry) => [entry.name, entry]));
+  const written = [];
+  for (const { name } of order) {
+    const entry = byName.get(name);
+    if (entry !== void 0 && !written.includes(entry)) written.push(entry);
+  }
+  const queue = [...written];
+  return entries.map((entry) => written.includes(entry) ? queue.shift() : entry);
+}
+function parameterValues(schema, given = {}) {
+  const values = {};
+  for (const [name, declared] of Object.entries(schema)) {
+    const value = given[name];
+    values[name] = valueWithin(declared, value);
+  }
+  return values;
+}
+function valueWithin(declared, value) {
+  if (declared.kind === "choice") {
+    return typeof value === "string" && declared.choices.includes(value) ? value : declared.default;
+  }
+  if (typeof value !== "number" || Number.isNaN(value)) return declared.default;
+  return Math.min(declared.max ?? Infinity, Math.max(declared.min ?? -Infinity, value));
+}
+function anchorOf(item) {
+  return item.anchor ?? { capTop: 0, baseline: item.height };
+}
+function firstBaselineOf(item) {
+  const anchor2 = anchorOf(item);
+  return anchor2.firstBaseline ?? anchor2.baseline;
+}
+function anchorAcross(items, offsets) {
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (first === void 0 || last === void 0) return {};
+  if (!items.some((item) => item.anchor !== void 0)) return {};
+  return {
+    anchor: {
+      capTop: offsets[0] + anchorOf(first).capTop,
+      baseline: offsets[items.length - 1] + anchorOf(last).baseline,
+      firstBaseline: offsets[0] + firstBaselineOf(first)
+    }
+  };
+}
 function shifted(draft, dx, dy) {
   const transform2 = {
     ...draft.transform,
@@ -22481,6 +22555,7 @@ function shifted(draft, dx, dy) {
 function offsetFor(align, room, size) {
   switch (align) {
     case "start":
+    case "stretch":
       return 0;
     case "center":
       return (room - size) / 2;
@@ -22488,27 +22563,1176 @@ function offsetFor(align, room, size) {
       return room - size;
   }
 }
+function groupOf(children, name) {
+  return group({ children, ...name === void 0 ? {} : { name } });
+}
+function overrun(size, room) {
+  return Number.isFinite(room) ? Math.max(0, size - room) : 0;
+}
+var SIZE_MODES = ["auto", "hug", "fill", "fixed"];
+var AREA_PARAMETERS = {
+  flow: {
+    kind: "choice",
+    default: "column",
+    choices: ["column", "row", "grid"],
+    description: "The direction the children follow: down a column, along a row, or into the cells of a grid, row by row (TYTO-914)."
+  },
+  gap: {
+    kind: "length",
+    default: 0,
+    description: "Space between neighbours, in px, and between the columns of a grid; a child may state its own gap above (or before) it."
+  },
+  crossGap: {
+    kind: "length",
+    default: 0,
+    description: "Space between the lines of a wrapping row and between the rows of a grid, in px; `area()` sets it to `gap` when only `gap` is given (TYTO-914)."
+  },
+  wrap: {
+    kind: "choice",
+    default: "nowrap",
+    choices: ["nowrap", "wrap"],
+    description: "Whether a row breaks: a child that would run past the line goes to the next line, the lines `crossGap` apart. A `fill` width acts as hug in a wrapping row, since no line has a room left to share. A column does not wrap (TYTO-914)."
+  },
+  columns: {
+    kind: "ratio",
+    default: 0,
+    min: 0,
+    description: "A grid's number of columns; 0 takes as many `columnMin` wide as fit, or one (TYTO-914)."
+  },
+  columnMin: {
+    kind: "length",
+    default: 0,
+    min: 0,
+    description: "The narrowest a grid's column gets, in px, when `columns` is 0: the grid takes as many as fit and widens them to fill its width."
+  },
+  measureFrom: {
+    kind: "choice",
+    default: "box",
+    choices: ["box", "capitals"],
+    description: "Where a gap in a column runs from: one box's foot to the next one's top, or one block's last baseline to the next one's first capitals (ADR 0230 decision 2). A row reads boxes."
+  },
+  justify: {
+    kind: "choice",
+    default: "start",
+    choices: ["start", "center", "end", "space-between"],
+    description: "Where the children sit along the flow when the area is larger than they are."
+  },
+  align: {
+    kind: "choice",
+    default: "start",
+    choices: ["start", "center", "end", "stretch", "baseline"],
+    description: "Where a child sits across the flow; stretch gives a child with no size of its own the area's whole width (in a column) or height (in a row, or its line's); baseline puts the first lines' baselines of a row, a line or a grid row on one line, and is start in a column (TYTO-914)."
+  },
+  paddingTop: { kind: "length", default: 0, description: "Room inside the area, above, in px." },
+  paddingRight: { kind: "length", default: 0, description: "Room inside, on the right, in px." },
+  paddingBottom: { kind: "length", default: 0, description: "Room inside, below, in px." },
+  paddingLeft: { kind: "length", default: 0, description: "Room inside, on the left, in px." },
+  widthMode: {
+    kind: "choice",
+    default: "auto",
+    choices: SIZE_MODES,
+    description: "How wide the area is: by its content (hug), the room it is offered (fill), `width` (fixed), or auto: hug, or fill when its parent stretches it."
+  },
+  width: { kind: "length", default: 0, min: 0, description: "The width when fixed, in px." },
+  widthWeight: {
+    kind: "ratio",
+    default: 1,
+    min: 0,
+    description: "The area's share of the room left in a row, against its neighbours that fill."
+  },
+  heightMode: {
+    kind: "choice",
+    default: "auto",
+    choices: SIZE_MODES,
+    description: "How tall the area is, as `widthMode` says it for the width."
+  },
+  height: { kind: "length", default: 0, min: 0, description: "The height when fixed, in px." },
+  heightWeight: {
+    kind: "ratio",
+    default: 1,
+    min: 0,
+    description: "The area's share of the room left in a column, against its neighbours."
+  },
+  minWidth: {
+    kind: "length",
+    default: 0,
+    min: 0,
+    description: "The narrowest it gets; 0 is none."
+  },
+  maxWidth: {
+    kind: "length",
+    default: Infinity,
+    min: 0,
+    description: "The widest it gets, in px."
+  },
+  minHeight: {
+    kind: "length",
+    default: 0,
+    min: 0,
+    description: "The shortest it gets; 0 is none."
+  },
+  maxHeight: {
+    kind: "length",
+    default: Infinity,
+    min: 0,
+    description: "The tallest it gets, in px."
+  },
+  collapse: {
+    kind: "choice",
+    default: "when-empty",
+    choices: ["when-empty", "never"],
+    description: "Whether an area with no child in its flow takes no room and no gap in its parent."
+  },
+  radiusTopLeft: {
+    kind: "length",
+    default: 0,
+    min: 0,
+    description: "The box's top-left corner, in px (TYTO-913)."
+  },
+  radiusTopRight: {
+    kind: "length",
+    default: 0,
+    min: 0,
+    description: "The box's top-right corner, in px."
+  },
+  radiusBottomRight: {
+    kind: "length",
+    default: 0,
+    min: 0,
+    description: "The box's bottom-right corner, in px."
+  },
+  radiusBottomLeft: {
+    kind: "length",
+    default: 0,
+    min: 0,
+    description: "The box's bottom-left corner, in px."
+  },
+  strokeWidth: {
+    kind: "length",
+    default: 1,
+    min: 0,
+    description: "The box's outline width, in px, when the box has a stroke paint."
+  },
+  strokeAlign: {
+    kind: "choice",
+    default: "inside",
+    choices: ["inside", "center", "outside"],
+    description: "Where the outline runs on the box's edge; inside keeps it within the area."
+  },
+  shadowX: { kind: "length", default: 0, description: "The shadow's offset to the right, in px." },
+  shadowY: { kind: "length", default: 4, description: "The shadow's offset down, in px." },
+  shadowBlur: {
+    kind: "length",
+    default: 8,
+    min: 0,
+    description: "The shadow's blur, a standard deviation in px."
+  },
+  shadowSpread: {
+    kind: "length",
+    default: 0,
+    description: "How much wider than the box the shadow is on every side, in px."
+  }
+};
+function sizeValues(size) {
+  if (size === void 0) return {};
+  if (typeof size === "number") return { mode: "fixed", length: size };
+  if (typeof size === "string") return { mode: size };
+  return { mode: "fill", weight: size.fill };
+}
+function paddingValues(padding) {
+  if (padding === void 0) return {};
+  const [top, right, bottom, left] = typeof padding === "number" ? [padding, padding, padding, padding] : padding;
+  return { paddingTop: top, paddingRight: right, paddingBottom: bottom, paddingLeft: left };
+}
+function radiusValues(radius) {
+  if (radius === void 0) return {};
+  const [topLeft, topRight, bottomRight, bottomLeft] = typeof radius === "number" ? [radius, radius, radius, radius] : radius;
+  return {
+    radiusTopLeft: topLeft,
+    radiusTopRight: topRight,
+    radiusBottomRight: bottomRight,
+    radiusBottomLeft: bottomLeft
+  };
+}
+function area(options) {
+  const { name, width, height, padding, radius, wrap, box, order, children, ...scalars } = options;
+  const across = sizeValues(width);
+  const down = sizeValues(height);
+  const given = {
+    ...scalars,
+    ...scalars.crossGap === void 0 && scalars.gap !== void 0 ? { crossGap: scalars.gap } : {},
+    ...wrap === void 0 ? {} : { wrap: wrap === true ? "wrap" : wrap === false ? "nowrap" : wrap },
+    ...paddingValues(padding),
+    ...radiusValues(radius),
+    ...across.mode === void 0 ? {} : { widthMode: across.mode },
+    ...across.length === void 0 ? {} : { width: across.length },
+    ...across.weight === void 0 ? {} : { widthWeight: across.weight },
+    ...down.mode === void 0 ? {} : { heightMode: down.mode },
+    ...down.length === void 0 ? {} : { height: down.length },
+    ...down.weight === void 0 ? {} : { heightWeight: down.weight }
+  };
+  return {
+    kind: "area",
+    ...name === void 0 ? {} : { name },
+    parameters: parameterValues(AREA_PARAMETERS, given),
+    ...box === void 0 ? {} : { box },
+    ...order === void 0 ? {} : { order },
+    children
+  };
+}
+var GUIDE_OUTLINE = {
+  color: { r: 255, g: 0, b: 170, a: 1 },
+  labelSize: 20,
+  /** The stroke's width for a box of this size, floored so a small one still shows. */
+  width: (width, height) => Math.max(2, Math.round(Math.min(width, height) / 120))
+};
+var HUG = { mode: "hug" };
+function isArea(item) {
+  return typeof item !== "function" && "kind" in item && item.kind === "area";
+}
+function isRepeat(child) {
+  return typeof child === "object" && child !== null && "kind" in child && child.kind === "repeat";
+}
+function entryOf(child, positional) {
+  if (child === void 0 || child === null || child === false) return [];
+  const slotted = typeof child !== "function" && "item" in child;
+  const item = slotted ? child.item : child;
+  if (item === void 0 || item === null || item === false) return [];
+  const slot = slotted ? child : {};
+  const own2 = isArea(item) ? item.name : void 0;
+  return [{ item, slot, name: slot.name ?? own2 ?? positional }];
+}
+function repeatedEntryOf(child, owner, index) {
+  const name = `${owner}.${index}`;
+  return entryOf(child, name).map((entry) => ({
+    item: isArea(entry.item) && entry.item.name === void 0 ? { ...entry.item, name } : entry.item,
+    slot: entry.slot,
+    name
+  }));
+}
+function entriesOf(description) {
+  const owner = description.name;
+  return description.children.flatMap((child, index) => {
+    if (!isRepeat(child)) return entryOf(child, `\0child ${index}`);
+    return child.children.flatMap(
+      (made, at2) => owner === void 0 ? entryOf(made, `\0child ${index}.${at2}`) : repeatedEntryOf(made, owner, at2)
+    );
+  });
+}
+function ownSize(parameters, axis) {
+  const mode = axis === "width" ? parameters.widthMode : parameters.heightMode;
+  switch (mode) {
+    case "fixed":
+      return axis === "width" ? parameters.width : parameters.height;
+    case "fill":
+      return { fill: axis === "width" ? parameters.widthWeight : parameters.heightWeight };
+    default:
+      return mode;
+  }
+}
+function bounded(size, min, max) {
+  if (size > max) return max;
+  if (min > 0 && size < min) return min;
+  return size;
+}
+function definite(resolved, room) {
+  if (resolved.mode === "fixed") return resolved.size;
+  if (resolved.mode === "fill" && Number.isFinite(room)) return room;
+  return void 0;
+}
+function roomFor(resolved, bound, share) {
+  if (resolved.mode === "fixed") return resolved.size;
+  if (resolved.mode === "fill") return share ?? bound;
+  return bound;
+}
+function build(item, room, width, height, guide) {
+  if (typeof item === "function") return item(room) ?? void 0;
+  if (isArea(item)) return layOut(item, room, width, height, guide);
+  return item;
+}
+function place(sizes, anchors, gaps, gap, capitals2) {
+  const offsets = [];
+  let at2 = 0;
+  for (let index = 0; index < sizes.length; index += 1) {
+    if (index > 0) {
+      at2 = capitals2 ? offsets[index - 1] + anchors[index - 1].baseline + gaps[index] - anchors[index].capTop : at2 + (sizes[index - 1] + gaps[index]);
+    }
+    offsets.push(at2);
+  }
+  const last = sizes[sizes.length - 1];
+  const content = last === void 0 ? 0 : capitals2 ? at2 + last : at2 + (last + gap) - gap;
+  return { offsets, content };
+}
+function shares(free, fills) {
+  const result = fills.map(() => void 0);
+  let left = free;
+  for (; ; ) {
+    const open2 = fills.map((_, index) => index).filter((index) => result[index] === void 0);
+    if (open2.length === 0) break;
+    const total = open2.reduce((sum, index) => sum + fills[index].weight, 0);
+    const raw = (index) => total > 0 ? Math.max(0, left * fills[index].weight / total) : 0;
+    const held = open2.filter((index) => {
+      const fill = fills[index];
+      return bounded(raw(index), fill.min, fill.max) !== raw(index);
+    });
+    if (held.length === 0) {
+      for (const index of open2) result[index] = raw(index);
+      break;
+    }
+    for (const index of held) {
+      const fill = fills[index];
+      result[index] = bounded(raw(index), fill.min, fill.max);
+      left -= result[index];
+    }
+  }
+  return result.map((share) => share ?? 0);
+}
+var FRACTIONS = {
+  "top-left": [0, 0],
+  top: [0.5, 0],
+  "top-right": [1, 0],
+  left: [0, 0.5],
+  center: [0.5, 0.5],
+  right: [1, 0.5],
+  "bottom-left": [0, 1],
+  bottom: [0.5, 1],
+  "bottom-right": [1, 1]
+};
+function layOut(description, room, resolvedWidth, resolvedHeight, guide) {
+  const parameters = description.parameters;
+  const entries = entriesOf(description);
+  const flowing = columnOrder(
+    entries.filter((entry) => entry.slot.float === void 0),
+    description.order
+  );
+  const floating = entries.filter((entry) => entry.slot.float !== void 0);
+  const setting = { parameters, room, resolvedWidth, resolvedHeight, guide };
+  const lined = parameters.flow === "grid" || parameters.flow === "row" && parameters.wrap === "wrap";
+  const flowed = lined ? linesOf(setting, flowing) : flowOf(setting, flowing);
+  if (flowed.blocks.length === 0 && parameters.collapse === "when-empty") return void 0;
+  const { width, height } = flowed;
+  const drafts = [...flowed.drafts];
+  const box = boxOf2(description, width, height);
+  if (box !== void 0) drafts.unshift(box);
+  for (const entry of floating) {
+    const item = build(entry.item, { width, height }, HUG, HUG, guide);
+    if (item === void 0) continue;
+    const float = entry.slot.float;
+    const [across, down] = FRACTIONS[float.anchor];
+    const dx = (across === 0 ? 0 : across * (width - item.width)) + (float.x ?? 0);
+    const dy = (down === 0 ? 0 : down * (height - item.height)) + (float.y ?? 0);
+    drafts.push(shifted(item.draft, dx, dy));
+  }
+  if (guide) drafts.push(...guideOutline(description.name, width, height, drafts));
+  return {
+    width,
+    height,
+    draft: groupOf(drafts, description.name),
+    ...anchorAcross(flowed.blocks, flowed.tops),
+    overflow: flowed.overflow
+  };
+}
+function flowOf(setting, flowing) {
+  const { parameters, room, resolvedWidth, resolvedHeight } = setting;
+  const column = parameters.flow === "column";
+  const capitals2 = column && parameters.measureFrom === "capitals";
+  const [mainStart, mainEnd, crossStart, crossEnd] = column ? [
+    parameters.paddingTop,
+    parameters.paddingBottom,
+    parameters.paddingLeft,
+    parameters.paddingRight
+  ] : [
+    parameters.paddingLeft,
+    parameters.paddingRight,
+    parameters.paddingTop,
+    parameters.paddingBottom
+  ];
+  const mainAxis = column ? "height" : "width";
+  const crossAxis = column ? "width" : "height";
+  const mainOf = (item) => item[mainAxis];
+  const crossOf = (item) => item[crossAxis];
+  const mainRoom = room[mainAxis];
+  const crossRoom = room[crossAxis];
+  const ownMainDefinite = definite(column ? resolvedHeight : resolvedWidth, mainRoom);
+  const ownCrossDefinite = definite(column ? resolvedWidth : resolvedHeight, crossRoom);
+  const innerMain = ownMainDefinite === void 0 ? Infinity : ownMainDefinite - mainStart - mainEnd;
+  const crossBound = (ownCrossDefinite ?? crossRoom) - crossStart - crossEnd;
+  const [ownMin, ownMax] = column ? [parameters.minHeight, parameters.maxHeight] : [parameters.minWidth, parameters.maxWidth];
+  const [ownCrossMin, ownCrossMax] = column ? [parameters.minWidth, parameters.maxWidth] : [parameters.minHeight, parameters.maxHeight];
+  const resolve = (entry, axis, isMain) => {
+    const written = entry.slot[axis] ?? (isArea(entry.item) ? ownSize(entry.item.parameters, axis) : "auto");
+    const size = written === "auto" ? !isMain && parameters.align === "stretch" ? "fill" : "hug" : written;
+    if (typeof size === "number") return { mode: "fixed", size };
+    if (size === "hug") return HUG;
+    const weight = size === "fill" ? 1 : size.fill;
+    if (isMain ? innerMain === Infinity : !Number.isFinite(crossBound)) return HUG;
+    return { mode: "fill", weight };
+  };
+  const boundsOf = (entry) => {
+    const item = entry.item;
+    const own2 = isArea(item) ? column ? [item.parameters.minHeight, item.parameters.maxHeight] : [item.parameters.minWidth, item.parameters.maxWidth] : [0, Infinity];
+    return [entry.slot.min ?? own2[0], entry.slot.max ?? own2[1]];
+  };
+  const children = flowing.map((entry) => {
+    const [min, max] = boundsOf(entry);
+    return {
+      entry,
+      main: resolve(entry, mainAxis, true),
+      cross: resolve(entry, crossAxis, false),
+      min,
+      max
+    };
+  });
+  const roomOf = (child, main) => {
+    const across = roomFor(child.cross, crossBound);
+    return column ? { width: across, height: main } : { width: main, height: across };
+  };
+  const resolvedOf = (child, main) => column ? [child.cross, main] : [main, child.cross];
+  for (const child of children) {
+    if (child.main.mode === "fill") continue;
+    const mainRoomOf = child.main.mode === "fixed" ? child.main.size : Infinity;
+    child.block = build(
+      child.entry.item,
+      roomOf(child, mainRoomOf),
+      ...resolvedOf(child, child.main),
+      setting.guide
+    );
+    if (child.block === void 0) {
+      child.absent = true;
+      continue;
+    }
+    if (child.main.mode === "fixed") {
+      child.size = child.main.size;
+      continue;
+    }
+    const measured = mainOf(child.block);
+    child.size = bounded(measured, child.min, child.max);
+    const item = child.entry.item;
+    if (child.size !== measured && (typeof item === "function" || isArea(item))) {
+      const fixed = { mode: "fixed", size: child.size };
+      child.block = build(
+        item,
+        roomOf(child, child.size),
+        ...resolvedOf(child, fixed),
+        setting.guide
+      );
+    }
+  }
+  const gapsOf = (present2) => present2.map(
+    (child, index) => index === 0 ? 0 : child.entry.slot.gapAbove ?? parameters.gap
+  );
+  for (; ; ) {
+    const present2 = children.filter((child) => child.absent !== true);
+    const filling = present2.filter((child) => child.main.mode === "fill");
+    if (filling.length === 0) break;
+    const empty = place(
+      present2.map((child) => child.main.mode === "fill" ? 0 : child.size),
+      present2.map(
+        (child) => child.main.mode === "fill" || child.block === void 0 ? { capTop: 0, baseline: 0 } : boxAnchor(child.block, mainOf)
+      ),
+      gapsOf(present2),
+      parameters.gap,
+      capitals2
+    );
+    const split = shares(
+      innerMain - empty.content,
+      filling.map((child) => ({
+        weight: child.main.mode === "fill" ? child.main.weight : 0,
+        min: child.min,
+        max: child.max
+      }))
+    );
+    let dropped = false;
+    for (const [index, child] of filling.entries()) {
+      const share = split[index];
+      const fixed = { mode: "fixed", size: share };
+      child.block = build(
+        child.entry.item,
+        roomOf(child, share),
+        ...resolvedOf(child, fixed),
+        setting.guide
+      );
+      child.size = share;
+      if (child.block === void 0) {
+        child.absent = true;
+        dropped = true;
+      }
+    }
+    if (!dropped) break;
+  }
+  const present = children.filter((child) => child.absent !== true);
+  const blocks = present.map((child) => child.block);
+  const sizes = present.map((child) => child.size);
+  const placed = place(
+    sizes,
+    blocks.map((item) => boxAnchor(item, mainOf)),
+    gapsOf(present),
+    parameters.gap,
+    capitals2
+  );
+  const contentOuter = placed.content + mainStart + mainEnd;
+  const ownMain = bounded(ownMainDefinite ?? contentOuter, ownMin, ownMax);
+  const offsets = justified(
+    placed.offsets,
+    parameters.justify,
+    ownMainDefinite === void 0 ? 0 : Math.max(0, innerMain - placed.content)
+  );
+  const baseline = !column && parameters.align === "baseline";
+  const lowered = baseline ? onBaseline(blocks) : [];
+  const widest = baseline ? blocks.reduce((most, item, index) => Math.max(most, lowered[index] + item.height), 0) : blocks.reduce((most, item) => Math.max(most, crossOf(item)), 0);
+  const ownCross = bounded(
+    ownCrossDefinite ?? widest + crossStart + crossEnd,
+    ownCrossMin,
+    ownCrossMax
+  );
+  const innerCross = ownCrossDefinite !== void 0 || ownCross !== widest + crossStart + crossEnd ? ownCross - crossStart - crossEnd : widest;
+  const drafts = [];
+  const tops = [];
+  for (const [index, item] of blocks.entries()) {
+    const along = mainStart + offsets[index];
+    const across = crossStart + (baseline ? lowered[index] : offsetFor(crossAlign(parameters.align), innerCross, crossOf(item)));
+    const [dx, dy] = column ? [across, along] : [along, across];
+    drafts.push(shifted(item.draft, dx, dy));
+    tops.push(dy);
+  }
+  const [width, height] = column ? [ownCross, ownMain] : [ownMain, ownCross];
+  const limit = ownMainDefinite === void 0 ? mainRoom : ownMain;
+  return {
+    width,
+    height,
+    blocks,
+    drafts,
+    tops,
+    overflow: Math.max(overrun(contentOuter, limit), overrun(ownMain, mainRoom))
+  };
+}
+function crossAlign(align) {
+  return align === "baseline" ? "start" : align;
+}
+function onBaseline(blocks) {
+  const baselines = blocks.map(firstBaselineOf);
+  const deepest = baselines.reduce((most, each) => Math.max(most, each), -Infinity);
+  return baselines.map((each) => deepest - each);
+}
+var EDGE = 1e-9;
+function linesOf(setting, flowing) {
+  const { parameters, room, resolvedWidth, resolvedHeight } = setting;
+  const grid = parameters.flow === "grid";
+  const { gap, paddingTop, paddingRight, paddingBottom, paddingLeft } = parameters;
+  const ownWidth = definite(resolvedWidth, room.width);
+  const ownHeight = definite(resolvedHeight, room.height);
+  const lineWidth = (ownWidth ?? room.width) - paddingLeft - paddingRight;
+  const count = grid ? columnsOf(parameters, lineWidth, flowing.length) : 1;
+  const columnWidth = !grid ? 0 : Number.isFinite(lineWidth) ? (lineWidth - (count - 1) * gap) / count : parameters.columnMin > 0 ? parameters.columnMin : flowing.reduce((most, entry) => {
+    if ((entry.slot.span ?? 1) > 1) return most;
+    const natural = build(
+      entry.item,
+      { width: Infinity, height: Infinity },
+      HUG,
+      HUG,
+      setting.guide
+    );
+    return Math.max(most, natural?.width ?? 0);
+  }, 0);
+  let cutSpan = 0;
+  const cells = [];
+  for (const entry of flowing) {
+    const { resolved: height2, stretches } = heightIn(entry, parameters.align);
+    const roomHeight = height2.mode === "fixed" ? height2.size : Infinity;
+    const written = writtenSize(entry, "width");
+    let span = 1;
+    let width2;
+    let roomWidth;
+    if (grid) {
+      const asked = Math.max(1, Math.floor(entry.slot.span ?? 1));
+      span = Math.min(asked, count);
+      cutSpan = Math.max(cutSpan, (asked - span) * (columnWidth + gap));
+      const cellWidth = span * columnWidth + (span - 1) * gap;
+      width2 = typeof written === "number" ? { mode: "fixed", size: written } : written === "hug" ? HUG : { mode: "fixed", size: cellWidth };
+      roomWidth = width2.mode === "fixed" ? width2.size : cellWidth;
+    } else {
+      width2 = typeof written === "number" ? { mode: "fixed", size: written } : HUG;
+      roomWidth = width2.mode === "fixed" ? width2.size : Infinity;
+    }
+    let block2 = build(
+      entry.item,
+      { width: roomWidth, height: roomHeight },
+      width2,
+      height2,
+      setting.guide
+    );
+    if (block2 === void 0) continue;
+    let size = grid ? span * columnWidth + (span - 1) * gap : block2.width;
+    if (!grid && width2.mode === "hug") {
+      const [min, max] = widthBounds(entry);
+      size = bounded(block2.width, min, max);
+      if (size !== block2.width && (typeof entry.item === "function" || isArea(entry.item))) {
+        width2 = { mode: "fixed", size };
+        roomWidth = size;
+        block2 = build(entry.item, { width: size, height: roomHeight }, width2, height2, setting.guide) ?? block2;
+      }
+    }
+    cells.push({ entry, block: block2, size, span, x: 0, roomWidth, width: width2, stretches });
+  }
+  const lines2 = grid ? gridRows(cells, count, columnWidth + gap) : wrapped(cells, lineWidth, gap);
+  let widest = count * columnWidth + (count - 1) * gap;
+  let across = 0;
+  if (!grid) {
+    const placedLines = lines2.map(
+      (line) => place(
+        line.map((cell) => cell.size),
+        line.map(() => ({ capTop: 0, baseline: 0 })),
+        line.map((cell, index) => index === 0 ? 0 : cell.entry.slot.gapAbove ?? gap),
+        gap,
+        false
+      )
+    );
+    widest = placedLines.reduce((most, each) => Math.max(most, each.content), 0);
+    const measure = ownWidth === void 0 ? widest : lineWidth;
+    for (const [index, line] of lines2.entries()) {
+      const { offsets, content } = placedLines[index];
+      across = Math.max(across, overrun(content, lineWidth));
+      const moved = justified(offsets, parameters.justify, Math.max(0, measure - content));
+      for (const [at2, cell] of line.entries()) cell.x = moved[at2];
+    }
+  }
+  const baseline = parameters.align === "baseline";
+  const blocks = [];
+  const drafts = [];
+  const tops = [];
+  let down = 0;
+  for (const [index, line] of lines2.entries()) {
+    if (index > 0) down += parameters.crossGap;
+    const lowered = baseline ? onBaseline(line.map((cell) => cell.block)) : [];
+    const tall = line.reduce(
+      (most, cell, at2) => Math.max(most, (baseline ? lowered[at2] : 0) + cell.block.height),
+      0
+    );
+    for (const [at2, cell] of line.entries()) {
+      let offset = baseline ? lowered[at2] : offsetFor(crossAlign(parameters.align), tall, cell.block.height);
+      const item = cell.entry.item;
+      if (cell.stretches && (typeof item === "function" || isArea(item))) {
+        const fixed = { mode: "fixed", size: tall };
+        const again = build(
+          item,
+          { width: cell.roomWidth, height: tall },
+          cell.width,
+          fixed,
+          setting.guide
+        );
+        if (again !== void 0) {
+          cell.block = again;
+          offset = 0;
+        }
+      }
+      const dx = paddingLeft + cell.x;
+      const dy = paddingTop + down + offset;
+      blocks.push(cell.block);
+      drafts.push(shifted(cell.block.draft, dx, dy));
+      tops.push(dy);
+    }
+    down += tall;
+  }
+  const contentOuter = down + paddingTop + paddingBottom;
+  const width = bounded(
+    ownWidth ?? widest + paddingLeft + paddingRight,
+    parameters.minWidth,
+    parameters.maxWidth
+  );
+  const height = bounded(ownHeight ?? contentOuter, parameters.minHeight, parameters.maxHeight);
+  const limit = ownHeight === void 0 ? room.height : height;
+  return {
+    width,
+    height,
+    blocks,
+    drafts,
+    tops,
+    overflow: Math.max(
+      overrun(contentOuter, limit),
+      overrun(height, room.height),
+      across,
+      cutSpan,
+      overrun(width, room.width)
+    )
+  };
+}
+function writtenSize(entry, axis) {
+  return entry.slot[axis] ?? (isArea(entry.item) ? ownSize(entry.item.parameters, axis) : "auto");
+}
+function heightIn(entry, align) {
+  const size = writtenSize(entry, "height");
+  if (typeof size === "number") return { resolved: { mode: "fixed", size }, stretches: false };
+  const stretches = size === "auto" ? align === "stretch" : size !== "hug";
+  return { resolved: HUG, stretches };
+}
+function columnsOf(parameters, width, children) {
+  if (parameters.columns >= 1) return Math.floor(parameters.columns);
+  if (parameters.columnMin <= 0) return 1;
+  if (!Number.isFinite(width)) return Math.max(1, children);
+  return Math.max(
+    1,
+    Math.floor((width + parameters.gap) / (parameters.columnMin + parameters.gap))
+  );
+}
+function gridRows(cells, count, step) {
+  const rows = [];
+  let column = 0;
+  for (const cell of cells) {
+    const row2 = rows[rows.length - 1];
+    if (row2 === void 0 || column + cell.span > count) {
+      rows.push([cell]);
+      column = 0;
+    } else row2.push(cell);
+    cell.x = column * step;
+    column += cell.span;
+  }
+  return rows;
+}
+function wrapped(cells, width, gap) {
+  const lines2 = [];
+  let reach = 0;
+  for (const cell of cells) {
+    const line = lines2[lines2.length - 1];
+    const before = cell.entry.slot.gapAbove ?? gap;
+    if (line === void 0 || reach + before + cell.size > width + EDGE) {
+      lines2.push([cell]);
+      reach = cell.size;
+    } else {
+      line.push(cell);
+      reach += before + cell.size;
+    }
+  }
+  return lines2;
+}
+function widthBounds(entry) {
+  const own2 = isArea(entry.item) ? [entry.item.parameters.minWidth, entry.item.parameters.maxWidth] : [0, Infinity];
+  return [entry.slot.min ?? own2[0], entry.slot.max ?? own2[1]];
+}
+function clampedRadii(radii, width, height) {
+  const [topLeft, topRight, bottomRight, bottomLeft] = radii;
+  const sides = [
+    [width, topLeft + topRight],
+    [width, bottomLeft + bottomRight],
+    [height, topLeft + bottomLeft],
+    [height, topRight + bottomRight]
+  ];
+  const factor = sides.reduce(
+    (least, [length, sum]) => sum > length ? Math.min(least, length / sum) : least,
+    1
+  );
+  return factor < 1 ? [topLeft * factor, topRight * factor, bottomRight * factor, bottomLeft * factor] : [topLeft, topRight, bottomRight, bottomLeft];
+}
+function boxOf2(description, width, height) {
+  const box = description.box;
+  if (box === void 0) return void 0;
+  if (box.fill === void 0 && box.stroke === void 0 && box.shadow === void 0) {
+    return void 0;
+  }
+  const parameters = description.parameters;
+  return rect({
+    name: `${description.name ?? "area"}-box`,
+    size: { w: width, h: height },
+    radius: clampedRadii(
+      [
+        parameters.radiusTopLeft,
+        parameters.radiusTopRight,
+        parameters.radiusBottomRight,
+        parameters.radiusBottomLeft
+      ],
+      width,
+      height
+    ),
+    ...box.fill === void 0 ? {} : { fill: box.fill },
+    ...box.stroke === void 0 ? {} : {
+      stroke: {
+        paint: box.stroke,
+        width: parameters.strokeWidth,
+        align: parameters.strokeAlign
+      }
+    },
+    ...box.shadow === void 0 ? {} : {
+      effects: [
+        {
+          kind: "shadow",
+          x: parameters.shadowX,
+          y: parameters.shadowY,
+          blur: parameters.shadowBlur,
+          spread: parameters.shadowSpread,
+          color: box.shadow
+        }
+      ]
+    }
+  });
+}
+function boxAnchor(item, mainOf) {
+  return item.anchor ?? { capTop: 0, baseline: mainOf(item) };
+}
+function justified(offsets, justify, free) {
+  if (justify === "start" || free === 0) return offsets;
+  if (justify === "center") return offsets.map((offset) => offset + free / 2);
+  if (justify === "end") return offsets.map((offset) => offset + free);
+  if (offsets.length < 2) return offsets;
+  const step = free / (offsets.length - 1);
+  return offsets.map((offset, index) => offset + step * index);
+}
+function firstSpan(drafts) {
+  for (const draft of drafts) {
+    if (draft.kind === "group") {
+      const span = firstSpan(draft.children);
+      if (span !== void 0) return span;
+    }
+    if (draft.kind === "text") {
+      const span = draft.runs.find((run5) => run5.kind === "text");
+      if (span !== void 0) return span;
+    }
+  }
+  return void 0;
+}
+function guideOutline(name, width, height, drafts) {
+  const label = name ?? "area";
+  const paint = { kind: "solid", color: GUIDE_OUTLINE.color };
+  const stroke = GUIDE_OUTLINE.width(width, height);
+  const outline = rect({
+    name: `${label}-outline`,
+    size: { w: width, h: height },
+    stroke: { paint, width: stroke, align: "inside" }
+  });
+  const span = firstSpan(drafts);
+  if (span === void 0) return [outline];
+  const { decoration: _decoration, box: _box, ...plain2 } = span;
+  return [
+    outline,
+    text({
+      name: `${label}-label`,
+      transform: { x: stroke * 2, y: stroke * 2 },
+      box: { w: Math.max(0, width - stroke * 4) },
+      runs: [{ ...plain2, text: label, size: GUIDE_OUTLINE.labelSize, color: paint }],
+      overflow: "grow"
+    })
+  ];
+}
+function areaIn(room, description, options = {}) {
+  const resolvedOf = (axis) => {
+    const size = ownSize(description.parameters, axis);
+    if (typeof size === "number") return { mode: "fixed", size };
+    if (size === "auto" || size === "hug") return HUG;
+    return { mode: "fill", weight: size === "fill" ? 1 : size.fill };
+  };
+  const guide = options.guide === true;
+  return layOut(description, room, resolvedOf("width"), resolvedOf("height"), guide) ?? {
+    width: 0,
+    height: 0,
+    draft: groupOf([], description.name),
+    overflow: 0
+  };
+}
 function block(width, height, draft) {
   return { width, height, draft };
 }
+function sized(draft) {
+  return { width: draft.size.w, height: draft.size.h, draft };
+}
 function stack(options) {
-  const gap = options.gap ?? 0;
-  const align = options.align ?? "start";
-  const width = options.items.reduce((widest, item) => Math.max(widest, item.width), 0);
-  let y = 0;
-  const children = [];
-  for (const item of options.items) {
-    children.push(shifted(item.draft, offsetFor(align, width, item.width), y));
-    y += item.height + gap;
+  return blockOnly(
+    stackIn(
+      UNBOUNDED,
+      options.items,
+      { gap: options.gap ?? 0, align: options.align ?? "start" },
+      { ...options.name === void 0 ? {} : { name: options.name } }
+    )
+  );
+}
+var UNBOUNDED = { width: Infinity, height: Infinity };
+function blockOnly(item) {
+  return {
+    width: item.width,
+    height: item.height,
+    draft: item.draft,
+    ...item.anchor === void 0 ? {} : { anchor: item.anchor }
+  };
+}
+var STACK_PARAMETERS = {
+  gap: {
+    kind: "length",
+    default: 0,
+    description: "Space between neighbours, in px; an item may state its own gap above it."
+  },
+  align: {
+    kind: "choice",
+    default: "start",
+    choices: ["start", "center", "end"],
+    description: "Where a narrower child sits across the stack."
+  },
+  measureFrom: {
+    kind: "choice",
+    default: "box",
+    choices: ["box", "capitals"],
+    description: "Where a gap runs from: one box's foot to the next one's top, or one block's last baseline to the next one's first capitals (ADR 0230 decision 2)."
   }
-  const height = options.items.length === 0 ? 0 : y - gap;
-  return { width, height, draft: groupOf(children, options.name) };
+};
+function stackIn(room, items, given = {}, options = {}) {
+  const values = parameterValues(STACK_PARAMETERS, given);
+  return areaIn(
+    room,
+    area({
+      ...options,
+      flow: "column",
+      ...values,
+      width: "fill",
+      collapse: "never",
+      children: items
+    })
+  );
 }
 function at(x, y, item) {
   return shifted(item.draft, x, y);
 }
-function groupOf(children, name) {
-  return group({ children, ...name === void 0 ? {} : { name } });
+var DEFAULT_METRICS = { ascent: 0.75, descent: 0.25, capHeight: 0.709 };
+function capOffset(size, lineHeight, metrics = DEFAULT_METRICS) {
+  const excess = (lineHeight - (metrics.ascent + metrics.descent)) / 2;
+  return size * (excess + (metrics.ascent - metrics.capHeight));
+}
+var CAP_TEXT_PARAMETERS = {
+  size: { kind: "length", default: 32, min: 1, description: "The type size, in px." },
+  lineHeight: {
+    kind: "ratio",
+    default: 1,
+    min: 0.5,
+    description: "From one line to the next, as a multiple of the size."
+  },
+  letterSpacing: {
+    kind: "length",
+    default: 0,
+    description: "Space added between letters, in px."
+  },
+  align: {
+    kind: "choice",
+    default: "left",
+    choices: ["left", "center", "right"],
+    description: "Where each line sits across the block."
+  },
+  estimatedAdvance: {
+    kind: "ratio",
+    default: 0,
+    min: 0,
+    description: "A character's advance, in em, when nothing can measure the text; 0 counts only the lines the runs write."
+  }
+};
+function capText(runs, area2, given = {}, options = {}) {
+  const values = parameterValues(CAP_TEXT_PARAMETERS, given);
+  const metrics = options.metrics ?? DEFAULT_METRICS;
+  const box = Number.isFinite(area2.width) ? { box: { w: area2.width } } : {};
+  const node2 = text({
+    ...options.text,
+    ...options.name === void 0 ? {} : { name: options.name },
+    runs,
+    ...box,
+    align: values.align,
+    lineHeight: values.lineHeight,
+    letterSpacing: values.letterSpacing
+  });
+  const lines2 = options.lines ?? options.measure?.(node2)?.lines ?? estimatedLines(runs, area2.width, values.size, values.estimatedAdvance);
+  const pitch = values.size * values.lineHeight;
+  const capTop = capOffset(values.size, values.lineHeight, metrics);
+  return {
+    ...block(Number.isFinite(area2.width) ? area2.width : 0, lines2 * pitch, node2),
+    anchor: {
+      capTop,
+      baseline: capTop + (lines2 - 1) * pitch + values.size * metrics.capHeight,
+      firstBaseline: capTop + values.size * metrics.capHeight
+    }
+  };
+}
+function estimatedLines(runs, width, size, advance) {
+  const written = [0];
+  for (const each of runs) {
+    if (each.kind === "break") written.push(0);
+    else if (each.kind === "text") written[written.length - 1] += [...each.text].length;
+  }
+  if (advance <= 0 || !Number.isFinite(width)) return written.length;
+  const perLine = Math.max(1, Math.floor(width / (size * advance)));
+  return written.reduce((sum, characters) => sum + Math.max(1, Math.ceil(characters / perLine)), 0);
+}
+function plainRuns(words, style2) {
+  const [first = "", ...others] = words.split("\n");
+  return [run(first, style2), ...others.flatMap((line) => [lineBreak(), run(line, style2)])];
+}
+var HIGHLIGHT_WEIGHT = 700;
+function mergeFamilies(base2, over) {
+  if (over === void 0) return base2;
+  const merged = { ...base2 };
+  for (const [key, family] of Object.entries(over)) {
+    const previous = merged[key];
+    const like = family.like ?? previous?.like;
+    merged[key] = {
+      ...like === void 0 ? {} : { like },
+      values: { ...previous?.values, ...family.values }
+    };
+  }
+  return merged;
+}
+function merge2(base2, over) {
+  const marks = mergeFamilies(base2.marks, over.marks);
+  return {
+    bold: { ...base2.bold, ...over.bold },
+    italic: { ...base2.italic, ...over.italic },
+    ...marks === void 0 ? {} : { marks }
+  };
+}
+function markStyle(spec, key, value) {
+  const family = spec.marks?.[key];
+  const named = family?.values[value];
+  if (family === void 0 || named === void 0) return void 0;
+  switch (family.like) {
+    case "bold":
+      return { weight: HIGHLIGHT_WEIGHT, ...spec.bold, ...named };
+    case "italic":
+      return { ...spec.italic, ...named, style: "italic" };
+    default:
+      return named;
+  }
+}
+function highlights(spec, unknown2) {
+  return {
+    spec,
+    options: {
+      bold: { weight: HIGHLIGHT_WEIGHT, ...spec.bold },
+      italic: spec.italic ?? {},
+      mark: (key, value) => {
+        const style2 = markStyle(spec, key, value);
+        if (style2 === void 0 && unknown2 !== void 0 && namesColors(spec.marks?.[key])) {
+          unknown2(key, value);
+        }
+        return style2;
+      }
+    },
+    with: (override) => highlights(merge2(spec, override), unknown2)
+  };
+}
+function namesColors(family) {
+  return family !== void 0 && Object.values(family.values).some((style2) => style2.color !== void 0);
+}
+var reportedMarks = /* @__PURE__ */ new WeakMap();
+function unknownMarkReporter(context) {
+  const report = context.report;
+  if (report === void 0) return void 0;
+  return (family, name) => {
+    let seen = reportedMarks.get(context);
+    if (seen === void 0) {
+      seen = /* @__PURE__ */ new Set();
+      reportedMarks.set(context, seen);
+    }
+    const key = `${family}:${name}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    report({ code: "W_TEMPLATE_MARK_UNKNOWN", family, name });
+  };
+}
+function declaredColor(context, name, fallback) {
+  return typeof fallback === "string" ? colorValue(context, name, fallback) : typeof context.values?.[name] === "string" ? context.values[name] : fallback;
+}
+function highlightsFromValues(context, defaults, place2, faces) {
+  const weight = nearestWeight(
+    numberValue(context, "highlight-weight", defaults.bold?.weight ?? HIGHLIGHT_WEIGHT),
+    faces
+  );
+  const houseColor = declaredColor(context, "highlight-color", defaults.bold?.color);
+  const color2 = place2 === void 0 ? houseColor : declaredColor(context, `${place2}-highlight-color`, houseColor);
+  const marks = {};
+  for (const [key, family] of Object.entries(defaults.marks ?? {})) {
+    const values = {};
+    for (const [name, style2] of Object.entries(family.values)) {
+      const declared = declaredColor(context, `mark-${key}-${name}`, style2.color);
+      values[name] = declared === void 0 ? style2 : { ...style2, color: declared };
+    }
+    if (namesColors(family)) {
+      for (const [name, briefColor] of Object.entries(context.colors ?? {})) {
+        if (values[name] === void 0) values[name] = { color: briefColor };
+      }
+    }
+    marks[key] = { ...family, values };
+  }
+  return highlights(
+    {
+      ...defaults,
+      bold: { ...defaults.bold, weight, ...color2 === void 0 ? {} : { color: color2 } },
+      ...defaults.marks === void 0 ? {} : { marks }
+    },
+    unknownMarkReporter(context)
+  );
+}
+function nearestWeight(weight, faces = []) {
+  let nearest;
+  for (const { weight: candidate } of faces) {
+    if (nearest === void 0 || Math.abs(candidate - weight) < Math.abs(nearest - weight) || Math.abs(candidate - weight) === Math.abs(nearest - weight) && candidate > nearest)
+      nearest = candidate;
+  }
+  return nearest ?? weight;
+}
+function lines(text6) {
+  const result = [];
+  let current = [];
+  for (const inline of text6) {
+    if (inline.kind === "break") {
+      result.push(current);
+      current = [];
+      continue;
+    }
+    current.push(inline);
+  }
+  result.push(current);
+  return result.filter((line) => plain(line).trim() !== "");
+}
+function plain(text6) {
+  return text6.map((inline) => {
+    switch (inline.kind) {
+      case "text":
+        return inline.value;
+      case "break":
+        return "\n";
+      default:
+        return plain(inline.children);
+    }
+  }).join("");
+}
+function richTextOf(context, name) {
+  const value = context.slots[name]?.value;
+  return value?.kind === "rich-text" ? value.text : void 0;
+}
+function slideRichLines(context, name = "lamina") {
+  const written = richTextOf(context, name);
+  if (written === void 0) return [];
+  return lines(written).filter((line) => plain(line).trim() !== "");
+}
+var ARROW_SHAPE_PARAMETERS = {
+  shaft: { kind: "length", default: 9, min: 0, description: "The shaft's thickness, in px." },
+  headRatio: {
+    kind: "ratio",
+    default: 0.64,
+    min: 0,
+    description: "The head's length as a share of the arrow's height, rounded to a whole px."
+  }
+};
+function arrowPath(size, shaft, headRatio) {
+  const head = Math.round(size.h * headRatio);
+  const top = (size.h - shaft) / 2;
+  const neck = size.w - head;
+  return `M0 ${top}H${neck}V0L${size.w} ${size.h / 2}L${neck} ${size.h}V${top + shaft}H0Z`;
+}
+function arrowShape(size, paint, given = {}, options = {}) {
+  const values = parameterValues(ARROW_SHAPE_PARAMETERS, given);
+  return sized(
+    vector({
+      ...options.name === void 0 ? {} : { name: options.name },
+      geometry: {
+        kind: "path",
+        d: arrowPath(size, values.shaft, values.headRatio),
+        fillRule: "nonzero"
+      },
+      size,
+      fill: paint
+    })
+  );
 }
 var NUMBER = String.raw`\d[\d.,]*`;
 var UNITS = [
@@ -22566,124 +23790,93 @@ var LABEL_EXCEPTIONS = [
   { name: "a time", pattern: String.raw`\d{1,2}:\d{2}` },
   { name: "a URL", pattern: String.raw`\p{L}[\p{L}\d+.-]*://\S*` }
 ];
-var HIGHLIGHT_WEIGHT = 700;
-function mergeFamilies(base2, over) {
-  if (over === void 0) return base2;
-  const merged = { ...base2 };
-  for (const [key, family] of Object.entries(over)) {
-    const previous = merged[key];
-    const like = family.like ?? previous?.like;
-    merged[key] = {
-      ...like === void 0 ? {} : { like },
-      values: { ...previous?.values, ...family.values }
-    };
-  }
-  return merged;
+function mark(shape2, height, fill, name) {
+  const drawn = markIn(shape2, { width: Infinity, height }, fill, {}, { name });
+  return { width: drawn.width, height: drawn.height, draft: drawn.draft };
 }
-function merge2(base2, over) {
-  const marks = mergeFamilies(base2.marks, over.marks);
+var MARK_PARAMETERS = {
+  height: {
+    kind: "length",
+    default: 24,
+    min: 0,
+    description: "The mark's height, in px; absent, the area's height when it has one."
+  }
+};
+function markIn(shape2, area2, fill, given = {}, options = {}) {
+  const values = parameterValues(MARK_PARAMETERS, given);
+  const height = given.height !== void 0 || !Number.isFinite(area2.height) ? values.height : area2.height;
+  const scale = height / shape2.box.h;
+  const width = shape2.box.w * scale;
   return {
-    bold: { ...base2.bold, ...over.bold },
-    italic: { ...base2.italic, ...over.italic },
-    ...marks === void 0 ? {} : { marks }
+    ...block(
+      width,
+      height,
+      vector({
+        name: options.name ?? "mark",
+        geometry: { kind: "path", d: shape2.d, fillRule: shape2.fillRule },
+        size: shape2.box,
+        fill: solid(fill),
+        transform: { scaleX: scale, scaleY: scale }
+      })
+    ),
+    overflow: Number.isFinite(area2.width) ? Math.max(0, width - area2.width) : 0
   };
 }
-function markStyle(spec, key, value) {
-  const family = spec.marks?.[key];
-  const named = family?.values[value];
-  if (family === void 0 || named === void 0) return void 0;
-  switch (family.like) {
+function atLeastOne(runs) {
+  const [first, ...rest] = runs;
+  return first === void 0 ? void 0 : [first, ...rest];
+}
+var TEXT_PARAMETERS = {
+  lineHeight: {
+    kind: "ratio",
+    default: 1.2,
+    min: 0,
+    description: "From one line to the next, as a multiple of the size."
+  },
+  letterSpacing: { kind: "length", default: 0, description: "Space added between letters, in px." },
+  align: {
+    kind: "choice",
+    default: "left",
+    choices: ["left", "center", "right", "justify"],
+    description: "Where each line sits across the box."
+  },
+  valign: {
+    kind: "choice",
+    default: "top",
+    choices: ["top", "middle", "bottom"],
+    description: "Where the lines sit down the box."
+  },
+  overflow: {
+    kind: "choice",
+    default: "clip",
+    choices: ["clip", "shrink", "grow"],
+    description: "What the text does when it does not fit its box."
+  }
+};
+var GROWN_TEXT_PARAMETERS = {
+  ...TEXT_PARAMETERS,
+  minHeight: {
+    kind: "length",
+    default: 0,
+    min: 0,
+    description: "The least height the block takes, in px, however few its lines."
+  }
+};
+function capitals(value) {
+  return value.map(capitalInline);
+}
+function capitalInline(inline) {
+  switch (inline.kind) {
+    case "text":
+      return { ...inline, value: inline.value.toLocaleUpperCase("pt-BR") };
     case "bold":
-      return { weight: HIGHLIGHT_WEIGHT, ...spec.bold, ...named };
     case "italic":
-      return { ...spec.italic, ...named, style: "italic" };
-    default:
-      return named;
+    case "mark":
+      return { ...inline, children: capitals(inline.children) };
+    case "break":
+    case "formula":
+      return inline;
   }
-}
-function highlights(spec) {
-  return {
-    spec,
-    options: {
-      bold: { weight: HIGHLIGHT_WEIGHT, ...spec.bold },
-      italic: spec.italic ?? {},
-      mark: (key, value) => markStyle(spec, key, value)
-    },
-    with: (override) => highlights(merge2(spec, override))
-  };
-}
-function declaredColor(context, name, fallback) {
-  return typeof fallback === "string" ? colorValue(context, name, fallback) : typeof context.values?.[name] === "string" ? context.values[name] : fallback;
-}
-function highlightsFromValues(context, defaults, place, faces) {
-  const weight = nearestWeight(
-    numberValue(context, "highlight-weight", defaults.bold?.weight ?? HIGHLIGHT_WEIGHT),
-    faces
-  );
-  const houseColor = declaredColor(context, "highlight-color", defaults.bold?.color);
-  const color2 = place === void 0 ? houseColor : declaredColor(context, `${place}-highlight-color`, houseColor);
-  const marks = {};
-  for (const [key, family] of Object.entries(defaults.marks ?? {})) {
-    const values = {};
-    for (const [name, style2] of Object.entries(family.values)) {
-      const declared = declaredColor(context, `mark-${key}-${name}`, style2.color);
-      values[name] = declared === void 0 ? style2 : { ...style2, color: declared };
-    }
-    marks[key] = { ...family, values };
-  }
-  return highlights({
-    ...defaults,
-    bold: { ...defaults.bold, weight, ...color2 === void 0 ? {} : { color: color2 } },
-    ...defaults.marks === void 0 ? {} : { marks }
-  });
-}
-function nearestWeight(weight, faces = []) {
-  let nearest;
-  for (const { weight: candidate } of faces) {
-    if (nearest === void 0 || Math.abs(candidate - weight) < Math.abs(nearest - weight) || Math.abs(candidate - weight) === Math.abs(nearest - weight) && candidate > nearest)
-      nearest = candidate;
-  }
-  return nearest ?? weight;
-}
-function mark(shape, height, fill, name) {
-  const scale = height / shape.box.h;
-  return block(
-    shape.box.w * scale,
-    height,
-    vector({
-      name,
-      geometry: { kind: "path", d: shape.d, fillRule: shape.fillRule },
-      size: shape.box,
-      fill: solid(fill),
-      transform: { scaleX: scale, scaleY: scale }
-    })
-  );
-}
-function lines(text2) {
-  const result = [];
-  let current = [];
-  for (const inline of text2) {
-    if (inline.kind === "break") {
-      result.push(current);
-      current = [];
-      continue;
-    }
-    current.push(inline);
-  }
-  result.push(current);
-  return result.filter((line) => plain(line).trim() !== "");
-}
-function plain(text2) {
-  return text2.map((inline) => {
-    switch (inline.kind) {
-      case "text":
-        return inline.value;
-      case "break":
-        return "\n";
-      default:
-        return plain(inline.children);
-    }
-  }).join("");
 }
 function imageHeight(asset, width, fallback) {
   const size = asset?.size;
@@ -22704,6 +23897,85 @@ function reportOverflow(report, bottom, limit) {
   const overflow = bottom - limit;
   if (overflow > 0) report({ code: "W_TEMPLATE_OVERFLOW", overflow });
 }
+var FIT_TEXT_PARAMETERS = {
+  floor: { kind: "length", default: 24, min: 1, description: "The smallest size, in px." },
+  ceiling: { kind: "length", default: 48, min: 1, description: "The largest size, in px." },
+  step: {
+    kind: "length",
+    default: 1,
+    min: 0,
+    description: "From one size tried to the next, in px. 0 is continuous: `oneLine` solves for the size that makes the line exactly as wide as the area."
+  },
+  start: {
+    kind: "choice",
+    default: "ceiling",
+    choices: ["ceiling", "whole"],
+    description: "The first size tried: the ceiling itself, or the whole pixel at or under it."
+  },
+  floorLast: {
+    kind: "choice",
+    default: "always",
+    choices: ["always", "on-step"],
+    description: "Whether the floor is tried last even when the step misses it, or only if hit."
+  },
+  lineHeight: {
+    kind: "ratio",
+    default: 1.2,
+    min: 0.5,
+    description: "From one line to the next, as a multiple of the size."
+  },
+  lineCap: {
+    kind: "length",
+    default: 0,
+    min: 0,
+    description: "The most lines a fitting size may take; 0 is no cap."
+  },
+  keepWrittenLines: {
+    kind: "choice",
+    default: "no",
+    choices: ["first", "no"],
+    description: "`first`: look for a size that keeps the lines as written before one that wraps them."
+  },
+  widthTolerance: {
+    kind: "length",
+    default: 0.5,
+    min: 0,
+    description: "Px a line may run past the area and still fit, for the rounding of a measure."
+  },
+  measureFrom: {
+    kind: "choice",
+    default: "box",
+    choices: ["box", "capitals"],
+    description: "How tall the text is against the area: its line boxes, or from its first capitals to its last baseline (ADR 0230)."
+  },
+  estimatedAdvance: {
+    kind: "ratio",
+    default: 0.55,
+    min: 0,
+    description: "A character's advance, in em, when nothing can measure the text."
+  },
+  align: {
+    kind: "choice",
+    default: "left",
+    choices: ["left", "center", "right"],
+    description: "Where each line sits across the area."
+  }
+};
+function fitSizes(given = {}) {
+  const values = parameterValues(FIT_TEXT_PARAMETERS, given);
+  const floor = values.floor;
+  const ceiling = Math.max(floor, values.ceiling);
+  const start = values.start === "whole" ? Math.floor(ceiling) : ceiling;
+  if (values.step === 0) return start === floor ? [floor] : [start, floor];
+  const sizes = [];
+  if (values.floorLast === "always") {
+    for (let size = start; size > floor; size -= values.step) sizes.push(size);
+    sizes.push(floor);
+  } else {
+    for (let size = start; size >= floor; size -= values.step) sizes.push(size);
+  }
+  return sizes;
+}
 var ORPHAN_LIMITS = { shrink: 0.08, tracking: 0.01 };
 var SIZE_STEP = 1;
 var TRACKING_STEPS = 4;
@@ -22711,9 +23983,9 @@ function settle2(request) {
   const { size, layout, measure } = request;
   const limits = request.limits ?? ORPHAN_LIMITS;
   const first = layout({ size, letterSpacing: 0 });
-  const orphanAt = (text2) => {
-    const measured2 = measure(text2);
-    return measured2 === void 0 ? void 0 : orphanOf(text2.runs, measured2.runs);
+  const orphanAt = (text6) => {
+    const measured2 = measure(text6);
+    return measured2 === void 0 ? void 0 : orphanOf(text6.runs, measured2.runs);
   };
   const measured = measure(first.text);
   const found = measured === void 0 ? void 0 : orphanOf(first.text.runs, measured.runs);
@@ -22755,8 +24027,8 @@ function orphanOf(written, laid) {
   return firstOrphaned(written, laid)?.word;
 }
 function firstOrphaned(written, laid) {
-  const paragraphs = linesOf(written).map((line2) => wordsOf(line2).length);
-  const lines2 = linesOf(laid);
+  const paragraphs = linesOf3(written).map((line2) => wordsOf(line2).length);
+  const lines2 = linesOf3(laid);
   let line = 0;
   for (const [paragraph2, count] of paragraphs.entries()) {
     if (count === 0) {
@@ -22766,9 +24038,9 @@ function firstOrphaned(written, laid) {
     let seen = 0;
     const taken = [];
     while (seen < count && line < lines2.length) {
-      const text2 = lines2[line] ?? "";
-      seen += wordsOf(text2).length;
-      taken.push(text2);
+      const text6 = lines2[line] ?? "";
+      seen += wordsOf(text6).length;
+      taken.push(text6);
       line += 1;
     }
     const last = wordsOf(taken.at(-1) ?? "");
@@ -22786,46 +24058,46 @@ function rebreak(written, laid) {
   if (moved <= 0) return void 0;
   return withBreakBefore(written, orphaned.paragraph, moved);
 }
-function pieceStarts(text2) {
+function pieceStarts(text6) {
   const starts = [];
-  for (let index = 0; index < text2.length; index += 1) {
-    if (text2[index] === " " || index > 0 && text2[index - 1] !== " ") continue;
-    const end = text2.indexOf(" ", index);
-    const word = text2.slice(index, end < 0 ? void 0 : end);
+  for (let index = 0; index < text6.length; index += 1) {
+    if (text6[index] === " " || index > 0 && text6[index - 1] !== " ") continue;
+    const end = text6.indexOf(" ", index);
+    const word = text6.slice(index, end < 0 ? void 0 : end);
     if (starts.length === 0 || !isStandaloneOperator(word)) starts.push(index);
   }
   return starts;
 }
 function withBreakBefore(runs, paragraph2, piece) {
-  const cut2 = pieceStarts(linesOf(runs)[paragraph2] ?? "")[piece];
+  const cut2 = pieceStarts(linesOf3(runs)[paragraph2] ?? "")[piece];
   if (cut2 === void 0) return [...runs];
   const result = [];
   let current = 0;
   let offset = 0;
   let done = false;
-  for (const run2 of runs) {
-    if (run2.kind === "break") {
+  for (const run5 of runs) {
+    if (run5.kind === "break") {
       current += 1;
-      result.push(run2);
+      result.push(run5);
       continue;
     }
     const start = offset;
-    if (current === paragraph2) offset += textOf(run2).length;
+    if (current === paragraph2) offset += textOf(run5).length;
     if (done || current !== paragraph2 || cut2 >= offset) {
-      result.push(run2);
+      result.push(run5);
       continue;
     }
-    if (run2.kind === "formula") {
+    if (run5.kind === "formula") {
       trimLast(result);
-      result.push({ kind: "break" }, run2);
+      result.push({ kind: "break" }, run5);
       done = true;
       continue;
     }
     const at2 = cut2 - start;
-    const head = run2.text.slice(0, at2).replace(/ +$/u, "");
-    if (head !== "") result.push({ ...run2, text: head });
+    const head = run5.text.slice(0, at2).replace(/ +$/u, "");
+    if (head !== "") result.push({ ...run5, text: head });
     else trimLast(result);
-    result.push({ kind: "break" }, { ...run2, text: run2.text.slice(at2) });
+    result.push({ kind: "break" }, { ...run5, text: run5.text.slice(at2) });
     done = true;
   }
   return result;
@@ -22833,19 +24105,19 @@ function withBreakBefore(runs, paragraph2, piece) {
 function trimLast(runs) {
   const last = runs.at(-1);
   if (last?.kind !== "text") return;
-  const text2 = last.text.replace(/ +$/u, "");
-  if (text2 === "") runs.pop();
-  else runs[runs.length - 1] = { ...last, text: text2 };
+  const text6 = last.text.replace(/ +$/u, "");
+  if (text6 === "") runs.pop();
+  else runs[runs.length - 1] = { ...last, text: text6 };
 }
 var FORMULA_TEXT = "\uFFFC";
-function textOf(run2) {
-  return run2.kind === "formula" ? FORMULA_TEXT : run2.text;
+function textOf(run5) {
+  return run5.kind === "formula" ? FORMULA_TEXT : run5.text;
 }
-function linesOf(runs) {
+function linesOf3(runs) {
   const lines2 = [""];
-  for (const run2 of runs) {
-    if (run2.kind === "break") lines2.push("");
-    else lines2[lines2.length - 1] += textOf(run2);
+  for (const run5 of runs) {
+    if (run5.kind === "break") lines2.push("");
+    else lines2[lines2.length - 1] += textOf(run5);
   }
   return lines2;
 }
@@ -22856,8 +24128,325 @@ function reportOrphan(report, word) {
   if (word !== void 0)
     report({ code: "W_TEMPLATE_ORPHAN", word: [...word].slice(0, ORPHAN_WORD_LIMIT).join("") });
 }
+var FITTED_COLUMN_PARAMETERS = {
+  floor: FIT_TEXT_PARAMETERS.floor,
+  ceiling: FIT_TEXT_PARAMETERS.ceiling,
+  step: FIT_TEXT_PARAMETERS.step,
+  start: FIT_TEXT_PARAMETERS.start,
+  floorLast: FIT_TEXT_PARAMETERS.floorLast,
+  gapFloor: {
+    kind: "length",
+    default: 24,
+    min: 0,
+    description: "The least a gap's unit may be, in px: a gap of weight w is at least w \xD7 this."
+  },
+  orphanShrink: {
+    kind: "ratio",
+    default: ORPHAN_LIMITS.shrink,
+    min: 0,
+    description: "How far under its fitted size the text may go to keep a word off a line alone."
+  },
+  orphanTracking: {
+    kind: "length",
+    default: ORPHAN_LIMITS.tracking,
+    min: 0,
+    description: "The most letter spacing, in em, a text may take or give for the same."
+  }
+};
+function roleOf(context, spec) {
+  const marked = (adjustments) => spec.roles.filter((role) => adjustments[role] === true);
+  const own2 = marked(context.adjustments);
+  const [first] = own2;
+  if (first !== void 0) return { role: first, ...own2.length > 1 ? { conflict: own2 } : {} };
+  const continuation = spec.continuation;
+  if (continuation === void 0 || context.adjustments[continuation.flag] !== true) {
+    return { role: spec.default };
+  }
+  const before = context.artworks?.slice(0, context.artwork.index).reverse() ?? [];
+  for (const { adjustments } of before) {
+    const [role] = marked(adjustments);
+    if (role !== void 0) {
+      return { role: continuation.carries.includes(role) ? role : spec.default };
+    }
+    if (adjustments[continuation.flag] !== true) return { role: spec.default };
+  }
+  return { role: spec.default };
+}
+var PICTURE_SHAPE_PARAMETERS = {
+  widest: {
+    kind: "ratio",
+    default: 3,
+    min: 0,
+    description: "The widest shape the picture may take, as width over height."
+  },
+  tallest: {
+    kind: "ratio",
+    default: 1,
+    min: 0,
+    description: "The tallest shape the picture may take, as width over height; a taller file is fitted whole."
+  },
+  fallback: {
+    kind: "ratio",
+    default: 2,
+    min: 0,
+    description: "The picture's shape, as width over height, when the file's size is unknown."
+  },
+  fit: {
+    kind: "choice",
+    default: "auto",
+    choices: ["auto", "cover", "contain"],
+    description: "How the file fills the picture: `auto` covers it when the picture took the file\u2019s own shape and fits it whole otherwise."
+  }
+};
+var BARE_PICTURE_PARAMETERS = PICTURE_SHAPE_PARAMETERS;
+function pictureSize(asset, width, cap, values) {
+  const natural = imageHeight(asset, width, width / values.fallback);
+  const capped = Math.min(natural, cap);
+  const clamped = Math.min(width / values.tallest, Math.max(width / values.widest, capped));
+  const fit = values.fit === "auto" ? clamped === natural ? "cover" : "contain" : values.fit;
+  return { size: { w: width, h: Math.round(clamped) }, fit };
+}
+function barePicture(asset, area2, given = {}, options = {}) {
+  const values = parameterValues(BARE_PICTURE_PARAMETERS, given);
+  const { size, fit } = pictureSize(asset, area2.width, area2.height, values);
+  return sized(image({ name: options.name ?? "image", asset, size, fit }));
+}
+var FRAMED_PICTURE_PARAMETERS = {
+  ...PICTURE_SHAPE_PARAMETERS,
+  border: {
+    kind: "length",
+    default: 4,
+    min: 0,
+    description: "The border on the top, the right and the foot, in px."
+  },
+  side: {
+    kind: "length",
+    default: 29,
+    min: 0,
+    description: "The bar down the left side, border included, in px."
+  },
+  radius: {
+    kind: "length",
+    default: 32,
+    min: 0,
+    description: "The inside's two left corners, where it meets the bar, in px."
+  },
+  shadowX: { kind: "length", default: 17, description: "The shadow's offset to the right, in px." },
+  shadowY: { kind: "length", default: 47, description: "The shadow's offset down, in px." },
+  shadowBlur: {
+    kind: "length",
+    default: 12,
+    min: 0,
+    description: "The shadow's blur, a standard deviation in px."
+  },
+  shadowSpread: {
+    kind: "length",
+    default: -20,
+    description: "How much wider than the frame the shadow is on every side; below 0, narrower."
+  }
+};
+var DEFAULT_NAMES = {
+  frame: "frame",
+  paper: "paper",
+  image: "image",
+  outline: "outline"
+};
+function frameOutlinePath(size, frame2) {
+  const r = frame2.radius;
+  const left = frame2.side;
+  const right = size.w - frame2.border;
+  const top = frame2.border;
+  const foot = size.h - frame2.border;
+  return [
+    `M0 0H${size.w}V${size.h}H0Z`,
+    `M${left + r} ${top}H${right}V${foot}H${left + r}`,
+    `A${r} ${r} 0 0 1 ${left} ${foot - r}V${top + r}A${r} ${r} 0 0 1 ${left + r} ${top}Z`
+  ].join("");
+}
+function framedPicture(asset, area2, paints, given = {}, options = {}) {
+  const values = parameterValues(FRAMED_PICTURE_PARAMETERS, given);
+  const names = { ...DEFAULT_NAMES, ...options.names };
+  const inner = area2.width - values.side - values.border;
+  const { size, fit } = pictureSize(asset, inner, area2.height - 2 * values.border, values);
+  const outer = { w: area2.width, h: size.h + 2 * values.border };
+  const inside = { x: values.side, y: values.border };
+  const shadow = paints.shadow === void 0 ? {} : {
+    effects: [
+      {
+        kind: "shadow",
+        x: values.shadowX,
+        y: values.shadowY,
+        blur: values.shadowBlur,
+        spread: values.shadowSpread,
+        color: paints.shadow
+      }
+    ]
+  };
+  const children = [
+    rect({
+      name: names.frame,
+      size: outer,
+      fill: paints.border,
+      ...shadow,
+      transform: { x: 0, y: 0 }
+    }),
+    rect({ name: names.paper, size, fill: paints.paper, transform: inside }),
+    image({ name: names.image, asset, size, fit, transform: inside }),
+    vector({
+      name: names.outline,
+      geometry: { kind: "path", d: frameOutlinePath(outer, values), fillRule: "evenodd" },
+      size: outer,
+      fill: paints.border,
+      transform: { x: 0, y: 0 }
+    })
+  ];
+  return {
+    width: outer.w,
+    height: outer.h,
+    draft: group({ children, ...options.name === void 0 ? {} : { name: options.name } })
+  };
+}
+var SIGNATURE_LINE_PARAMETERS = {
+  size: { kind: "length", default: 24, min: 1, description: "The type size, in px." },
+  letterSpacing: {
+    kind: "length",
+    default: 0,
+    description: "Space added between letters, in px."
+  },
+  lineHeight: {
+    kind: "ratio",
+    default: 1,
+    min: 0.5,
+    description: "The line's height, as a multiple of the size."
+  },
+  align: {
+    kind: "choice",
+    default: "center",
+    choices: ["left", "center", "right"],
+    description: "Where the line sits across its area."
+  }
+};
+function signatureLine(words, area2, style2, given = {}, options = {}) {
+  const values = parameterValues(SIGNATURE_LINE_PARAMETERS, given);
+  return capText(plainRuns(words, { ...style2, size: values.size }), area2, values, {
+    name: options.name ?? "signature",
+    ...options.metrics === void 0 ? {} : { metrics: options.metrics },
+    ...options.text === void 0 ? {} : { text: options.text }
+  });
+}
+var CAROUSEL_FOOTER_PARAMETERS = {
+  signatureFromFoot: {
+    kind: "length",
+    default: 72,
+    description: "From the page's foot up to the top of the signature's capitals, in px."
+  },
+  leadingFromFoot: {
+    kind: "length",
+    default: 48,
+    description: "From the page's foot up to the leading piece's foot, in px."
+  },
+  leadingInset: {
+    kind: "length",
+    default: 64,
+    description: "From the page's left edge to the leading piece, in px."
+  },
+  trailingFromFoot: {
+    kind: "length",
+    default: 48,
+    description: "From the page's foot up to the trailing piece's foot, in px."
+  },
+  trailingInset: {
+    kind: "length",
+    default: 64,
+    description: "From the page's right edge to the trailing piece, in px."
+  }
+};
+function carouselFooter(page, pieces, given = {}, options = {}) {
+  const values = parameterValues(CAROUSEL_FOOTER_PARAMETERS, given);
+  const foot = page.height;
+  const { signature, leading, trailing } = pieces;
+  const children = [
+    ...leading === void 0 ? [] : [at(values.leadingInset, foot - values.leadingFromFoot - leading.height, leading)],
+    at(0, foot - values.signatureFromFoot - anchorOf(signature).capTop, signature),
+    ...trailing === void 0 ? [] : [
+      at(
+        page.width - values.trailingInset - trailing.width,
+        foot - values.trailingFromFoot - trailing.height,
+        trailing
+      )
+    ]
+  ];
+  return {
+    width: page.width,
+    height: page.height,
+    draft: group({ name: options.name ?? "footer", children })
+  };
+}
 var NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
 function table(style2, rows, width) {
+  const drawn = tableIn({ width, height: Infinity }, style2, rows);
+  return { width: drawn.width, height: drawn.height, draft: drawn.draft };
+}
+var TABLE_PARAMETERS = {
+  columnGap: {
+    kind: "length",
+    default: 0,
+    description: "Space between cells, in px; side by side only."
+  },
+  rowGap: { kind: "length", default: 0, description: "Space between rows, in px." },
+  minRowHeight: {
+    kind: "length",
+    default: 0,
+    min: 0,
+    description: "The least height a row takes, in px, however short its content."
+  },
+  layering: {
+    kind: "choice",
+    default: "side-by-side",
+    choices: ["side-by-side", "overlap"],
+    description: "Cells in slots of their own, or each shape from the row\u2019s left edge, laid over the next."
+  },
+  cornerRadius: {
+    kind: "length",
+    default: 0,
+    min: 0,
+    description: "The cells' corner radius, in px; 0 is square."
+  },
+  cornersAt: {
+    kind: "choice",
+    default: "every-cell",
+    choices: ["every-cell", "outer"],
+    description: "Every cell rounded, or only the table\u2019s four outer corners."
+  }
+};
+function tableStyleWith(style2, given) {
+  if (Object.keys(given).length === 0) return style2;
+  const values = parameterValues(TABLE_PARAMETERS, {
+    ...style2.columnGap === void 0 ? {} : { columnGap: style2.columnGap },
+    rowGap: style2.rowGap,
+    minRowHeight: style2.minRowHeight,
+    ...style2.layering === void 0 ? {} : { layering: style2.layering },
+    ...style2.corners === void 0 ? {} : { cornerRadius: style2.corners.radius, cornersAt: style2.corners.at },
+    ...given
+  });
+  const rounded = given.cornerRadius !== void 0 || given.cornersAt !== void 0 || style2.corners !== void 0;
+  return {
+    ...style2,
+    columnGap: values.columnGap,
+    rowGap: values.rowGap,
+    minRowHeight: values.minRowHeight,
+    layering: values.layering,
+    ...rounded ? { corners: { radius: values.cornerRadius, at: values.cornersAt } } : {}
+  };
+}
+function tableIn(area2, style2, rows, given = {}) {
+  const drawn = drawTable(tableStyleWith(style2, given), rows, area2.width);
+  return {
+    ...drawn,
+    overflow: Number.isFinite(area2.height) ? Math.max(0, drawn.height - area2.height) : 0
+  };
+}
+function drawTable(style2, rows, width) {
   const placed = placeColumns(style2, rows, width);
   const seen = /* @__PURE__ */ new Map();
   const drawn = rows.map((row2, index) => {
@@ -23033,47 +24622,73 @@ function offsetOf2(valign, room, content) {
   if (where === "top") return 0;
   return where === "bottom" ? spare : spare / 2;
 }
-function cellGroup(name, size, fill, corners, content, place) {
+function cellGroup(name, size, fill, corners, content, place2) {
   const children = [];
   if (fill !== void 0) {
     children.push(
       rect({ size, ...corners === void 0 ? {} : { radius: corners }, fill: solid(fill) })
     );
   }
-  if (content !== void 0) children.push(shift(content.draft, place.x, place.y));
+  if (content !== void 0) children.push(shift(content.draft, place2.x, place2.y));
   return group({ name, children });
 }
 function shift(draft, dx, dy) {
   if (dx === 0 && dy === 0) return draft;
   return at(dx, dy, block(0, 0, draft));
 }
+function piecesOf2(button) {
+  const boxless = button.style.trailing === void 0 ? button.trailing : void 0;
+  return [button.leading, button.words, boxless].filter(
+    (piece) => piece !== void 0
+  );
+}
 function buttonWidth(button) {
   const { style: style2 } = button;
-  const leading = button.leading === void 0 ? 0 : button.leading.width + style2.gap;
+  const pieces = piecesOf2(button);
+  const inner = pieces.reduce((sum, piece) => sum + piece.width, 0) + style2.gap * Math.max(0, pieces.length - 1);
   const trailing = style2.trailing?.width ?? 0;
-  return style2.padding.left + leading + button.words.width + style2.padding.right + trailing;
+  return style2.padding.left + inner + style2.padding.right + trailing;
 }
 function buttonRow(buttons, options) {
+  const drawn = buttonRowIn(
+    { width: options.width ?? Infinity, height: Infinity },
+    buttons,
+    { gap: options.gap, ...options.arrange === void 0 ? {} : { arrange: options.arrange } },
+    { ...options.name === void 0 ? {} : { name: options.name } }
+  );
+  if (options.report !== void 0) reportOverflow(options.report, drawn.overflow, 0);
+  return { width: drawn.width, height: drawn.height, draft: drawn.draft };
+}
+var BUTTON_ROW_PARAMETERS = {
+  gap: { kind: "length", default: 0, description: "Between two buttons, at least, in px." },
+  arrange: {
+    kind: "choice",
+    default: "packed",
+    choices: ["packed", "justified"],
+    description: "With room to spare: centred at `gap` apart, or spread so the first and last touch its edges."
+  }
+};
+function buttonRowIn(area2, buttons, given = {}, options = {}) {
+  const values = parameterValues(BUTTON_ROW_PARAMETERS, given);
   const widths = buttons.map(buttonWidth);
-  const natural = widths.reduce((sum, each) => sum + each, 0) + options.gap * Math.max(0, buttons.length - 1);
-  const room = options.width ?? natural;
-  if (options.report !== void 0) reportOverflow(options.report, natural, room);
+  const natural = widths.reduce((sum, each) => sum + each, 0) + values.gap * Math.max(0, buttons.length - 1);
+  const room = Number.isFinite(area2.width) ? area2.width : natural;
+  const overflow = natural - room > 0 ? natural - room : 0;
   const spare = Math.max(0, room - natural);
-  const justified = options.arrange === "justified" && buttons.length > 1;
-  const gap = justified ? options.gap + spare / (buttons.length - 1) : options.gap;
+  const justified2 = values.arrange === "justified" && buttons.length > 1;
+  const gap = justified2 ? values.gap + spare / (buttons.length - 1) : values.gap;
   const height = buttons.reduce((tallest, each) => Math.max(tallest, each.style.height), 0);
-  let x = justified ? 0 : spare / 2;
+  let x = justified2 ? 0 : spare / 2;
   const children = buttons.map((button, index) => {
     const drawn = drawButton(button, widths[index]);
     const placed = at(x, (height - drawn.height) / 2, drawn);
     x += drawn.width + gap;
     return placed;
   });
-  return block(
-    Math.max(room, natural),
-    height,
-    group({ name: options.name ?? "buttons", children })
-  );
+  return {
+    ...block(Math.max(room, natural), height, group({ name: options.name ?? "buttons", children })),
+    overflow
+  };
 }
 function drawButton(button, width) {
   const { style: style2 } = button;
@@ -23117,16 +24732,56 @@ function drawButton(button, width) {
     );
   }
   let x = style2.padding.left;
-  if (button.leading !== void 0) {
-    children.push(at(x, middle(button.leading), button.leading));
-    x += button.leading.width + style2.gap;
+  for (const piece of piecesOf2(button)) {
+    children.push(at(x, middle(piece), piece));
+    x += piece.width + style2.gap;
   }
-  children.push(at(x, middle(button.words), button.words));
   return block(width, h, group({ name: button.name ?? "button", children }));
 }
 var NO_FILL = solid({ r: 0, g: 0, b: 0, a: 0 });
+function icon(shape2, height, color2, name) {
+  const drawn = iconIn(shape2, { width: Infinity, height }, color2, {}, { name });
+  return { width: drawn.width, height: drawn.height, draft: drawn.draft };
+}
+var ICON_PARAMETERS = {
+  height: {
+    kind: "length",
+    default: 24,
+    min: 0,
+    description: "The icon's height, in px; absent, the area's height when it has one."
+  }
+};
+function iconIn(shape2, area2, color2, given = {}, options = {}) {
+  const values = parameterValues(ICON_PARAMETERS, given);
+  const height = given.height !== void 0 || !Number.isFinite(area2.height) ? values.height : area2.height;
+  const name = options.name ?? "icon";
+  const scale = height / shape2.box.h;
+  const paint = shape2.paint.kind === "fill" ? { fill: solid(color2) } : {
+    fill: NO_FILL,
+    stroke: {
+      paint: solid(color2),
+      width: shape2.paint.width,
+      align: "center"
+    }
+  };
+  const width = shape2.box.w * scale;
+  return {
+    ...block(
+      width,
+      height,
+      vector({
+        name,
+        geometry: { kind: "path", d: shape2.d, fillRule: shape2.fillRule ?? "nonzero" },
+        size: shape2.box,
+        ...paint,
+        transform: { scaleX: scale, scaleY: scale }
+      })
+    ),
+    overflow: Number.isFinite(area2.width) ? Math.max(0, width - area2.width) : 0
+  };
+}
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.0/node_modules/@rafaelsilvalor/tyto-house-style/dist/chunk-KTMH3XT2.js
+// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.6/node_modules/@rafaelsilvalor/tyto-house-style/dist/chunk-KTMH3XT2.js
 var PLACEHOLDER_LOGO = {
   box: { w: 186.09, h: 376.79 },
   d: (
@@ -23169,7 +24824,7 @@ function signatureOf(kit) {
   return kit.signature ?? PLACEHOLDER_SIGNATURE;
 }
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.0/node_modules/@rafaelsilvalor/tyto-house-style/dist/index.js
+// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.6/node_modules/@rafaelsilvalor/tyto-house-style/dist/index.js
 var TITLE_INK = "#7c7c7c";
 var ROW_INK = "#393939";
 var FACE = systemFont("CircularXX");
@@ -23245,7 +24900,21 @@ var COLOR_DEFAULTS = {
   paper: "#ffffff",
   /** The explanation's words, and the signature on paper. */
   "body-ink": "#4d4d4d",
-  /** `**x**`'s colour, under the house's shared name (Tyto `docs/template-conventions.md`). */
+  /**
+   * The highlight (TYTO-897): `**x**` in a paragraph, and `{cor:destaque}x{/}` in a paragraph or
+   * a `{titulo}`. Its default is the art's, the words' own colour, so `**x**` reads by its weight.
+   */
+  destaque: "#4d4d4d",
+  /**
+   * Two more highlight colours a configuration may name, `{cor:destaque-2}x{/}` and
+   * `{cor:destaque-3}x{/}`. A declared colour needs a constant default, so theirs is `destaque`'s.
+   */
+  "destaque-2": "#4d4d4d",
+  "destaque-3": "#4d4d4d",
+  /**
+   * `destaque`'s old name, under the house's shared one (Tyto `docs/template-conventions.md`),
+   * kept for configurations that write it: `destaque` wins when both are set.
+   */
   "highlight-color": "#4d4d4d",
   /** The four `{cor:…}` highlights, `mark-<family>-<name>` as the house names them. */
   "mark-cor-azul": "#2f628a",
@@ -23278,12 +24947,7 @@ var NUMBER_DEFAULTS = {
 };
 function sizesBetween(context, name) {
   const value = (key) => numberValue(context, key, NUMBER_DEFAULTS[key]);
-  const floor = value(`${name}-floor`);
-  const ceiling = Math.max(floor, value(`${name}-ceiling`));
-  const sizes = [];
-  for (let size = ceiling; size > floor; size -= 1) sizes.push(size);
-  sizes.push(floor);
-  return sizes;
+  return fitSizes({ floor: value(`${name}-floor`), ceiling: value(`${name}-ceiling`) });
 }
 function orphanLimits(context) {
   return {
@@ -23299,18 +24963,14 @@ var MEDIUM = 500;
 var BOLD3 = 700;
 var BLACK = 900;
 var FACES = [LIGHT, REGULAR, MEDIUM, BOLD3, BLACK].map((weight) => ({ weight }));
-var ASCENT = 0.75;
-var DESCENT = 0.25;
-var CAP_HEIGHT = 0.709;
-function capOffset(size, lineHeight) {
-  return size * ((lineHeight - (ASCENT + DESCENT)) / 2 + (ASCENT - CAP_HEIGHT));
-}
+var CAP_HEIGHT = DEFAULT_METRICS.capHeight;
 var SLIDE_WIDTH = 1080;
 var ESTIMATED_ADVANCE = 0.5;
+var COLOR_MARK = "cor";
 var HIGHLIGHT_SPEC = {
   bold: { color: COLOR_DEFAULTS["highlight-color"], weight: NUMBER_DEFAULTS["highlight-weight"] },
   marks: {
-    cor: {
+    [COLOR_MARK]: {
       like: "bold",
       values: {
         azul: { color: COLOR_DEFAULTS["mark-cor-azul"] },
@@ -23321,16 +24981,40 @@ var HIGHLIGHT_SPEC = {
     }
   }
 };
-var LOGO = { y: 76, height: 59 };
-function roleOf(context) {
-  if (context.adjustments["capa"] === true) return "capa";
-  if (context.adjustments["fecho"] === true) return "fecho";
-  return "explicacao";
+function highlightColor(ink) {
+  const named = ink("destaque");
+  if (named !== COLOR_DEFAULTS.destaque) return named;
+  const old = ink("highlight-color");
+  return old !== COLOR_DEFAULTS["highlight-color"] ? old : named;
 }
-var build = (context) => {
+function highlightsOf(context) {
+  const ink = (name) => colorValue(context, name, COLOR_DEFAULTS[name]);
+  const color2 = highlightColor(ink);
+  return highlightsFromValues(context, HIGHLIGHT_SPEC, void 0, FACES).with({
+    bold: { color: color2 },
+    marks: {
+      [COLOR_MARK]: {
+        values: {
+          destaque: { color: color2 },
+          "destaque-2": { color: ink("destaque-2") },
+          "destaque-3": { color: ink("destaque-3") }
+        }
+      }
+    }
+  });
+}
+var LOGO = { y: 76, height: 59 };
+var ROLES = {
+  roles: ["capa", "fecho"],
+  default: "explicacao"
+};
+function roleOf2(context) {
+  return roleOf(context, ROLES).role;
+}
+var build2 = (context) => {
   const ink = (name) => colorValue(context, name, COLOR_DEFAULTS[name]);
   const accent = accentOf(context.brand, ink("accent"));
-  const role = roleOf(context);
+  const role = roleOf2(context);
   const last = context.artwork.index === context.artwork.count - 1;
   const base2 = { format: context.format, size: context.size, idPrefix: context.idPrefix };
   const page = sealed(context.size, sealOf(context));
@@ -23342,7 +25026,7 @@ var build = (context) => {
       ...base2,
       background: solid(ink("deep")),
       children: [
-        ...picture === void 0 ? [] : [image({ name: "fundo", asset: picture, size: context.size, fit: "cover" })],
+        ...picture === void 0 ? [] : [coverPicture(picture, context.size)],
         at(COVER.x, LOGO.y, drawLogo(context.brand, LOGO.height, oneInk(ink("on-deep")))),
         ...cover(context, ink("on-deep"), accent),
         ...last ? [] : coverButton({ fill: accent, ink: ink("deep") }),
@@ -23357,8 +25041,17 @@ var build = (context) => {
       children: [
         at(SIDE_X, LOGO.y, drawLogo(context.brand, LOGO.height, oneInk(ink("on-deep")))),
         signOffTitle(context, accent),
-        ...iconSignOff({ ink: ink("on-deep"), inside: ink("deep") }),
-        footSignature(context.brand, SIGN_OFF_SIGNATURE_TOP - band, ink("on-deep")),
+        ...iconSignOff({ ink: ink("on-deep") }),
+        at(
+          0,
+          0,
+          footer(
+            context.brand,
+            { slide: context.size, page: page.size },
+            SIGN_OFF_SIGNATURE_TOP,
+            ink("on-deep")
+          )
+        ),
         ...page.seal
       ]
     });
@@ -23369,12 +25062,34 @@ var build = (context) => {
     children: [
       at(SIDE_X, LOGO.y, drawLogo(context.brand, LOGO.height, oneInk(ink("deep")))),
       ...explanation(context, ink, band),
-      footSignature(context.brand, BODY_SIGNATURE_TOP - band, ink("body-ink")),
-      ...last ? [] : [arrow({ ...BODY_ARROW, y: BODY_ARROW.y - band }, ink("deep"))],
+      at(
+        0,
+        0,
+        footer(
+          context.brand,
+          { slide: context.size, page: page.size },
+          BODY_SIGNATURE_TOP,
+          ink("body-ink"),
+          last ? void 0 : nextArrow(BODY_ARROW, ink("deep"))
+        )
+      ),
       ...page.seal
     ]
   });
 };
+function coverPicture(asset, size) {
+  const shape = size.w / size.h;
+  return at(
+    0,
+    0,
+    barePicture(
+      asset,
+      { width: size.w, height: size.h },
+      { widest: shape, tallest: shape, fit: "cover" },
+      { name: "fundo" }
+    )
+  );
+}
 var COVER = {
   x: 114,
   leadCapTop: 194,
@@ -23393,7 +25108,7 @@ var COVER = {
   estimatedAdvance: 0.62
 };
 function cover(context, onDeep, accent) {
-  const [lead = "", ...rest] = slideRichLines(context).map((line) => capitals(plain(line).trim()));
+  const [lead = "", ...rest] = slideRichLines(context).map((line) => plain(capitals(line)).trim());
   const draftAt = (size) => textAt("chamada", lead, {
     x: COVER.x,
     capTop: COVER.leadCapTop,
@@ -23410,16 +25125,13 @@ function cover(context, onDeep, accent) {
   const titleTop = COVER.leadCapTop + COVER.leadToTitle + (leadLines - 1) * leadSize * COVER.leadLineHeight;
   return [draftAt(leadSize), coverTitle(context, rest, titleTop, accent)];
 }
-function capitals(words) {
-  return words.toLocaleUpperCase("pt-BR");
-}
-function capitalRuns(runs) {
+function trimmedRuns(runs) {
   const texts = runs.flatMap((each, index) => each.kind === "text" ? [index] : []);
   const first = texts[0];
   const last = texts[texts.length - 1];
   return runs.map((each, index) => {
     if (each.kind !== "text") return each;
-    let words = capitals(each.text);
+    let words = each.text;
     if (index === first) words = words.trimStart();
     if (index === last) words = words.trimEnd();
     return { ...each, text: words };
@@ -23486,22 +25198,16 @@ var BUTTON = {
   arrow: { x: 861, y: 1161, w: 64, h: 34, shaft: 11 }
 };
 function coverButton(inks) {
-  const padding = BUTTON.wordX - BUTTON.x;
-  const words = group({
-    children: [
-      textAt("botao-texto", BUTTON_WORD, {
-        x: 0,
-        capTop: BUTTON.wordCapTop - BUTTON.y,
-        size: BUTTON.wordSize,
-        weight: BOLD3,
-        color: inks.ink
-      }),
-      arrow(
-        { ...BUTTON.arrow, x: BUTTON.arrow.x - BUTTON.wordX, y: BUTTON.arrow.y - BUTTON.y },
-        inks.ink
-      )
-    ]
+  const left = BUTTON.wordX - BUTTON.x;
+  const wordsWidth = BUTTON.arrow.x - BUTTON.wordX;
+  const word = textAt("botao-texto", BUTTON_WORD, {
+    x: 0,
+    capTop: BUTTON.wordCapTop - BUTTON.y,
+    size: BUTTON.wordSize,
+    weight: BOLD3,
+    color: inks.ink
   });
+  const arrow = nextArrow({ ...BUTTON.arrow, x: 0, y: 0 }, inks.ink);
   const row = buttonRow(
     [
       {
@@ -23510,10 +25216,11 @@ function coverButton(inks) {
           height: BUTTON.h,
           radius: BUTTON.h / 2,
           fill: inks.fill,
-          padding: { left: padding, right: 0 },
+          padding: { left, right: BUTTON.w - left - wordsWidth - BUTTON.arrow.w },
           gap: 0
         },
-        words: block(BUTTON.w - padding, BUTTON.h, words)
+        words: block(wordsWidth, BUTTON.h, word),
+        trailing: block(BUTTON.arrow.w, BUTTON.h, at(0, BUTTON.arrow.y - BUTTON.y, arrow))
       }
     ],
     { gap: 0, name: "cover-button" }
@@ -23549,76 +25256,90 @@ var PAGE_ROOM = {
 var BODY_ARROW = { x: 857, y: 1256, w: 145, h: 34, shaft: 9 };
 function explanation(context, ink, band) {
   const bounds = { top: PAGE_ROOM.top, bottom: PAGE_ROOM.bottom - band };
+  const room = bounds.bottom - bounds.top;
   const { title, parts } = titled(context, slideParts(context));
   const heading = title === void 0 ? void 0 : slideTitle(context, title, ink("slide-title-color"));
-  const paragraphTexts = [];
-  const piecesAt = (size2, settings2 = /* @__PURE__ */ new Map()) => {
-    let count = 0;
-    paragraphTexts.length = 0;
-    const head = heading === void 0 ? [] : [heading];
-    return head.concat(
-      parts.flatMap((part) => {
-        if (part.kind === "picture") {
-          return [part.framed ? picturePiece(part.asset, ink) : barePiece(part.asset)];
-        }
-        return part.lines.map((line) => {
-          const setting = settings2.get(count);
-          count += 1;
-          const name = `paragrafo-${count}`;
-          const draftAt = (capTop) => paragraph(context, name, line, capTop, size2, ink, setting);
-          paragraphTexts.push(draftAt(0));
-          const lineCount = measuredLines(context, draftAt(0), [line], size2, BODY2.width);
-          return {
-            kind: "paragraph",
-            height: (lineCount - 1) * size2 * BODY2.lineHeight + size2 * CAP_HEIGHT,
-            place: (top2) => [draftAt(top2)]
-          };
-        });
-      })
-    );
-  };
+  const entries = parts.flatMap(
+    (part) => part.kind === "picture" ? [
+      {
+        kind: "picture",
+        piece: part.framed ? framedPiece(part.asset, ink) : barePiece(part.asset)
+      }
+    ] : part.lines.map((line) => ({ kind: "paragraph", line, index: 0 }))
+  ).map(
+    (entry, place2, all) => entry.kind === "paragraph" ? {
+      ...entry,
+      index: all.slice(0, place2).filter((each) => each.kind === "paragraph").length
+    } : entry
+  );
+  const paragraphs = entries.flatMap((entry) => entry.kind === "paragraph" ? [entry] : []);
+  const paragraphAt = (entry, size2, settings2, capTop) => paragraph(
+    context,
+    `paragrafo-${entry.index + 1}`,
+    entry.line,
+    capTop,
+    size2,
+    ink,
+    settings2.get(entry.index)
+  );
+  const piecesAt = (size2, settings2 = /* @__PURE__ */ new Map()) => [
+    ...heading === void 0 ? [] : [heading],
+    ...entries.map((entry) => {
+      if (entry.kind === "picture") return entry.piece;
+      const lineCount = measuredLines(
+        context,
+        paragraphAt(entry, size2, settings2, 0),
+        [entry.line],
+        size2,
+        BODY2.width
+      );
+      return {
+        kind: "paragraph",
+        height: (lineCount - 1) * size2 * BODY2.lineHeight + size2 * CAP_HEIGHT,
+        place: (top2) => [paragraphAt(entry, size2, settings2, top2)]
+      };
+    })
+  ];
   const gapBetween = (above, below, size2) => above.kind === "title" ? heading?.gap ?? 0 : above.kind === "picture" || below.kind === "picture" ? BODY2.pictureGap : size2 * (BODY2.paragraphPitch - CAP_HEIGHT);
   const total = (pieces2, size2) => pieces2.reduce(
     (sum, piece, index) => sum + piece.height + (index === 0 ? 0 : gapBetween(pieces2[index - 1], piece, size2)),
     0
   );
   const sizes = sizesBetween(context, "body");
-  const room = bounds.bottom - bounds.top;
   const size = sizes.find((tried) => total(piecesAt(tried), tried) <= room) ?? sizes[sizes.length - 1];
-  let settings = /* @__PURE__ */ new Map();
   const fitsAtSize = total(piecesAt(size), size) <= room;
   const { tracking } = orphanLimits(context);
-  for (let index = 0; index < paragraphTexts.length; index += 1) {
+  const settings = paragraphs.reduce((done, entry) => {
     const settled = settle2({
       size,
       measure: context.measure,
       limits: { shrink: 0, tracking },
       layout: (setting) => {
-        const tried = new Map(settings);
-        tried.set(index, {
+        const tried = new Map(done);
+        tried.set(entry.index, {
           letterSpacing: setting.letterSpacing,
           ...setting.runs === void 0 ? {} : { runs: setting.runs }
         });
         const height2 = total(piecesAt(size, tried), size);
-        const text2 = paragraphTexts[index];
+        const text2 = paragraphAt(entry, size, tried, 0);
         return { text: text2, fits: !fitsAtSize || height2 <= room, laid: tried };
       }
     });
-    settings = settled.laid;
     reportOrphan(context.report, settled.orphan);
-  }
+    return settled.laid;
+  }, /* @__PURE__ */ new Map());
   const pieces = piecesAt(size, settings);
   const height = total(pieces, size);
-  if (height > bounds.bottom - bounds.top)
-    reportOverflow(context.report, bounds.top + height, bounds.bottom);
+  if (height > room) reportOverflow(context.report, bounds.top + height, bounds.bottom);
   const top = Math.max(bounds.top, Math.min(BODY2.centre - height / 2, bounds.bottom - height));
-  let y = top;
-  return pieces.flatMap((piece, index) => {
-    if (index > 0) y += gapBetween(pieces[index - 1], piece, size);
-    const nodes = piece.place(y);
-    y += piece.height;
-    return nodes;
-  });
+  const tops = pieces.reduce(
+    (done, piece, index) => index === 0 ? [top] : [
+      ...done,
+      done[index - 1] + pieces[index - 1].height + gapBetween(pieces[index - 1], piece, size)
+    ],
+    []
+  );
+  return pieces.flatMap((piece, index) => piece.place(tops[index]));
 }
 function titled(context, parts) {
   const first = parts[0];
@@ -23629,11 +25350,10 @@ function titled(context, parts) {
   return { title, parts: after };
 }
 function slideTitle(context, written, color2) {
-  const words = capitals(plain(written).trim());
-  const marks = highlightsFromValues(context, HIGHLIGHT_SPEC, void 0, FACES).with({
-    bold: { weight: BLACK, color: color2 }
-  });
-  const runsAt = (size2) => capitalRuns(runsOf(written, { font: FACE2, size: size2, weight: BLACK, color: color2 }, marks.options));
+  const upper = capitals(written);
+  const words = plain(upper).trim();
+  const marks = highlightsOf(context).with({ bold: { weight: BLACK, color: color2 } });
+  const runsAt = (size2) => trimmedRuns(runsOf(upper, { font: FACE2, size: size2, weight: BLACK, color: color2 }, marks.options));
   const draftAt = (setting2, capTop) => textRuns("titulo-lamina", setting2.runs ?? runsAt(setting2.size), {
     x: BODY2.x,
     capTop,
@@ -23681,7 +25401,7 @@ function slideTitle(context, written, color2) {
 }
 function paragraph(context, name, line, capTop, size, ink, setting = { letterSpacing: 0 }) {
   const style2 = { font: FACE2, size, weight: LIGHT, color: ink("body-ink") };
-  const marks = highlightsFromValues(context, HIGHLIGHT_SPEC, void 0, FACES);
+  const marks = highlightsOf(context);
   const runs = setting.runs ?? runsOf(line, style2, marks.options);
   return textRuns(name, runs, {
     x: BODY2.x,
@@ -23703,88 +25423,42 @@ var FRAME = {
   /** The radius of the white area's two left corners, where it meets the bar. */
   radius: 32
 };
-var SHADOW = {
-  kind: "shadow",
-  x: 17,
-  y: 47,
-  blur: 12,
-  spread: -20,
-  color: { r: 0, g: 0, b: 0, a: 0.16 }
-};
-function framedPicture(asset, y, inks) {
-  const width = FRAME.w - FRAME.side - FRAME.border;
-  const natural = imageHeight(asset, width, width / 2);
-  const clamped = Math.min(
-    width / PICTURE_SHAPES.tallest,
-    Math.max(width / PICTURE_SHAPES.widest, natural)
+var SHADOW = { r: 0, g: 0, b: 0, a: 0.16 };
+var PICTURE_FIT = "contain";
+var FRAMED_PICTURE_FIT = "auto";
+function framedPiece(asset, ink) {
+  const drawn = framedPicture(
+    asset,
+    { width: FRAME.w, height: Infinity },
+    { border: solid(ink("deep")), paper: solid(ink("paper")), shadow: SHADOW },
+    {
+      ...PICTURE_SHAPES,
+      fit: FRAMED_PICTURE_FIT,
+      border: FRAME.border,
+      side: FRAME.side,
+      radius: FRAME.radius
+    },
+    { names: { frame: "moldura", paper: "fundo-imagem", image: "imagem", outline: "contorno" } }
   );
-  const size = { w: width, h: Math.round(clamped) };
-  const height = size.h + 2 * FRAME.border;
-  const inside = { x: FRAME.x + FRAME.side, y: y + FRAME.border };
-  return {
-    nodes: [
-      rect({
-        name: "moldura",
-        size: { w: FRAME.w, h: height },
-        fill: solid(inks.border),
-        effects: [SHADOW],
-        transform: { x: FRAME.x, y }
-      }),
-      rect({ name: "fundo-imagem", size, fill: solid(inks.paper), transform: inside }),
-      image({ name: "imagem", asset, size, fit: "contain", transform: inside }),
-      vector({
-        name: "contorno",
-        geometry: { kind: "path", d: frameOutline({ w: FRAME.w, h: height }), fillRule: "evenodd" },
-        size: { w: FRAME.w, h: height },
-        fill: solid(inks.border),
-        transform: { x: FRAME.x, y }
-      })
-    ],
-    height
-  };
-}
-function frameOutline(size) {
-  const r = FRAME.radius;
-  const left = FRAME.side;
-  const right = size.w - FRAME.border;
-  const top = FRAME.border;
-  const foot = size.h - FRAME.border;
-  return [
-    `M0 0H${size.w}V${size.h}H0Z`,
-    `M${left + r} ${top}H${right}V${foot}H${left + r}`,
-    `A${r} ${r} 0 0 1 ${left} ${foot - r}V${top + r}A${r} ${r} 0 0 1 ${left + r} ${top}Z`
-  ].join("");
-}
-function picturePiece(asset, ink) {
-  const inks = { border: ink("deep"), paper: ink("paper") };
   return {
     kind: "picture",
-    height: framedPicture(asset, 0, inks).height,
+    height: drawn.height,
     // On a whole pixel: at a fractional top the border's and the corners' edges are blended,
     // and a 1 px line of the paper under them shows through the corner (measured 2026-11-04).
-    place: (y) => framedPicture(asset, Math.round(y), inks).nodes
+    place: (y) => [at(FRAME.x, Math.round(y), drawn)]
   };
 }
 function barePiece(asset) {
-  const natural = imageHeight(asset, BODY2.width, BODY2.width / 2);
-  const height = Math.round(
-    Math.min(
-      BODY2.width / PICTURE_SHAPES.tallest,
-      Math.max(BODY2.width / PICTURE_SHAPES.widest, natural)
-    )
+  const drawn = barePicture(
+    asset,
+    { width: BODY2.width, height: Infinity },
+    { ...PICTURE_SHAPES, fit: PICTURE_FIT },
+    { name: "imagem" }
   );
   return {
     kind: "picture",
-    height,
-    place: (y) => [
-      image({
-        name: "imagem",
-        asset,
-        size: { w: BODY2.width, h: height },
-        fit: "contain",
-        transform: { x: BODY2.x, y: Math.round(y) }
-      })
-    ]
+    height: drawn.height,
+    place: (y) => [at(BODY2.x, Math.round(y), drawn)]
   };
 }
 var UNFRAMED = "sem-quadro";
@@ -23884,14 +25558,20 @@ function iconSignOff(inks) {
           draw: (width) => block(
             width,
             height,
-            vector({
-              name: row.name,
-              geometry: { kind: "path", d: row.d, fillRule: "nonzero" },
-              size: { w: row.icon.w, h: row.icon.h },
-              fill: solid(inks.inside),
-              stroke: { paint: solid(inks.ink), width: ICON_STROKE, align: "center" },
-              transform: { x: row.icon.x - left, y: 0 }
-            })
+            at(
+              row.icon.x - left,
+              0,
+              icon(
+                {
+                  box: { w: row.icon.w, h: row.icon.h },
+                  d: row.d,
+                  paint: { kind: "stroke", width: ICON_STROKE }
+                },
+                row.icon.h,
+                inks.ink,
+                row.name
+              )
+            )
           )
         },
         {
@@ -23917,53 +25597,66 @@ function iconSignOff(inks) {
 var BODY_SIGNATURE_TOP = 1262.5;
 var SIGN_OFF_SIGNATURE_TOP = 1229.5;
 var SIGNATURE2 = { size: 25.66, letterSpacing: 25.66 * 0.2 };
-function footSignature(brand, capTop, color2) {
-  return textAt("assinatura", signatureOf(brand), {
-    x: 0,
-    capTop,
-    size: SIGNATURE2.size,
-    weight: LIGHT,
-    color: color2,
-    width: SLIDE_WIDTH,
-    align: "center",
-    letterSpacing: SIGNATURE2.letterSpacing
-  });
+function footSignature(brand, color2) {
+  return signatureLine(
+    signatureOf(brand),
+    { width: SLIDE_WIDTH, height: Infinity },
+    { font: FACE2, weight: LIGHT, color: color2 },
+    { size: SIGNATURE2.size, letterSpacing: SIGNATURE2.letterSpacing },
+    { name: "assinatura" }
+  );
 }
-function arrow(box, color2) {
-  const head = Math.round(box.h * 0.64);
-  const top = (box.h - box.shaft) / 2;
-  const neck = box.w - head;
-  const d = `M0 ${top}H${neck}V0L${box.w} ${box.h / 2}L${neck} ${box.h}V${top + box.shaft}H0Z`;
-  return vector({
-    name: "seta",
-    geometry: { kind: "path", d, fillRule: "nonzero" },
-    size: { w: box.w, h: box.h },
-    fill: solid(color2),
-    transform: { x: box.x, y: box.y }
-  });
+function footer(brand, sizes, capTop, color2, arrow) {
+  const { slide, page } = sizes;
+  return carouselFooter(
+    { width: page.w, height: page.h },
+    {
+      signature: footSignature(brand, color2),
+      ...arrow === void 0 ? {} : { trailing: arrow }
+    },
+    {
+      signatureFromFoot: slide.h - capTop,
+      ...arrow === void 0 ? {} : {
+        trailingFromFoot: slide.h - (arrow.box.y + arrow.box.h),
+        trailingInset: slide.w - (arrow.box.x + arrow.box.w)
+      }
+    }
+  );
+}
+function nextArrow(box, color2) {
+  return {
+    ...arrowShape(
+      { w: box.w, h: box.h },
+      solid(color2),
+      { shaft: box.shaft, headRatio: 0.64 },
+      { name: "seta" }
+    ),
+    box
+  };
 }
 function textAt(name, words, placed) {
   const style2 = { font: FACE2, size: placed.size, weight: placed.weight, color: placed.color };
-  const [first = "", ...others] = words.split("\n");
-  return textRuns(
-    name,
-    [run(first, style2), ...others.flatMap((line) => [lineBreak(), run(line, style2)])],
-    placed
-  );
+  return textRuns(name, plainRuns(words, style2), placed);
 }
 function textRuns(name, runs, placed) {
-  const lineHeight = placed.lineHeight ?? 1;
-  const [head, ...tail] = runs;
   const empty = run("", { font: FACE2, size: placed.size, weight: LIGHT, color: "#000000" });
-  return text({
-    name,
-    runs: [head ?? empty, ...tail],
-    ...placed.width === void 0 ? {} : { box: { w: placed.width } },
-    align: placed.align ?? "left",
-    lineHeight,
-    letterSpacing: placed.letterSpacing ?? 0,
-    transform: { x: placed.x, y: placed.capTop - capOffset(placed.size, lineHeight) }
-  });
+  const laid = capText(
+    atLeastOne(runs) ?? [empty],
+    { width: placed.width ?? Infinity, height: Infinity },
+    {
+      size: placed.size,
+      lineHeight: placed.lineHeight ?? 1,
+      align: placed.align ?? "left",
+      letterSpacing: placed.letterSpacing ?? 0
+    },
+    // Placed by its capitals, so its line count changes nothing here: one, not measured.
+    { name, lines: 1 }
+  );
+  return textOf2(at(placed.x, placed.capTop - anchorOf(laid).capTop, laid));
+}
+function textOf2(node2) {
+  if (node2.kind !== "text") throw new Error(`voce-conhece: '${node2.kind}' where a text was set.`);
+  return node2;
 }
 function measuredLines(context, node2, written, size, width, advance = ESTIMATED_ADVANCE) {
   const measured = node2.kind === "text" ? context.measure(node2) : void 0;
@@ -23975,25 +25668,20 @@ function measuredLines(context, node2, written, size, width, advance = ESTIMATED
   }, 0);
   return Math.max(1, count);
 }
-function slideRichLines(context) {
-  const value = context.slots["lamina"]?.value;
-  if (value?.kind !== "rich-text") return [];
-  return lines(value.text).filter((line) => plain(line).trim() !== "");
-}
 
 // src/index.ts
-var BUILDS = { "voce-conhece": build };
+var BUILDS = { "voce-conhece": build2 };
 function activate(host) {
   host.registerTemplatePack({
     id: "voce-conhece",
     templates: [],
     directory: "templates",
     build: (template, context) => {
-      const build2 = BUILDS[template];
-      if (build2 === void 0) {
+      const build3 = BUILDS[template];
+      if (build3 === void 0) {
         throw new Error(`voce-conhece draws no template named '${template}'.`);
       }
-      return build2(context);
+      return build3(context);
     }
   });
 }

@@ -29,8 +29,9 @@ Each slide says what it is by its mark in braces:
 2. **`::lamina`** with no mark, an **explanation**: **each line is a paragraph**.
 3. **`::lamina {titulo}`**: an explanation whose **1st line is the slide's title** (capitals,
    heavy, in the deep colour by default); the rest are paragraphs. The title accepts
-   `{cor:azul|vermelho|verde|ocre}part{/}` in that colour. `**part**` in the title changes
-   nothing visible: it is already the heaviest weight; use `{cor:…}` to highlight there.
+   `{cor:azul|vermelho|verde|ocre|destaque|destaque-2|destaque-3}part{/}` in that colour.
+   `**part**` in the title changes nothing visible: it is already the heaviest weight; use
+   `{cor:…}` to highlight there.
 4. **`::lamina {fecho}`**, last: empty, or **one line**, which replaces the title "Gostou do
    conteúdo?".
 
@@ -38,7 +39,15 @@ Each slide says what it is by its mark in braces:
 
 - `**part**` — a highlight in the text's colour, heavier (Medium).
 - `{cor:azul}part{/}`, `{cor:vermelho}…{/}`, `{cor:verde}…{/}`, `{cor:ocre}…{/}` — a coloured
-  highlight, also heavier. Only these four colours exist.
+  highlight, also heavier.
+- `{cor:destaque}part{/}`, `{cor:destaque-2}…{/}`, `{cor:destaque-3}…{/}` — the configuration's
+  highlight colours, also heavier. `destaque` is the colour of `**part**` too; all three are the
+  text's colour unless a configuration sets them.
+- A colour of the brief's own: name it in the frontmatter, `colors: { marca: '#e30613' }`, and
+  write `{cor:marca}part{/}`. A name the template already has (`vermelho`, `destaque`…) keeps
+  the **template's** colour, with no warning: pick a name of your own.
+
+The cover and the sign-off take no highlight: their marks come out as plain text.
 
 Highlight only where the original text highlights something; never a whole sentence.
 
@@ -106,8 +115,9 @@ formats: [grid]
 
 - **"Unknown template"**: the plugin is not installed, or the Tyto is older than the plugin API
   the manifest's `engine` asks for.
-- **A colour outside the four** (`{cor:roxo}`): comes out as plain text, with no highlight and
-  no warning. Use only azul, vermelho, verde or ocre.
+- **A colour nobody defines** (`{cor:roxo}` with no `roxo` under `colors:`): comes out in the
+  text's colour, and Tyto warns `W_TEMPLATE_MARK_UNKNOWN`. Use a template's colour or define it
+  under `colors:`.
 - **Symbols no face has**: subscript letters (`ₐ ₑ ₒ ₓ`…) and `℃`; Tyto warns
   `W_GLYPH_MISSING`. Write `°C` and numeric subscripts (`x₁`), or use a picture.
 - **`{sem-quadro}` after the file** (`::imagem ./x.png {sem-quadro}`) is ignored without a

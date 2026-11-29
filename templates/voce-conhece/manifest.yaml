@@ -35,9 +35,12 @@ slots:
   imagem: { type: image, per: lamina, multiple: true }
   # One slide each, in order. The cover is `::lamina {capa}`: its first line the lead, the rest
   # the title. An unmarked `::lamina` is an explanation: each line one paragraph, `**x**` a
-  # highlight and `{cor:azul|vermelho|verde|ocre}x{/}` a coloured one. The sign-off is
+  # highlight and `{cor:azul|vermelho|verde|ocre|destaque|destaque-2|destaque-3}x{/}` a coloured
+  # one; a name the brief defines under `colors:` (`colors: { marca: '#e30613' }`) colours too,
+  # but a name the template has keeps the template's colour. The sign-off is
   # `::lamina {fecho}`: empty, or one line that replaces its title. `::lamina {titulo}` is an
-  # explanation whose first line is a title. `max` counts slides.
+  # explanation whose first line is a title. The cover and the sign-off take no highlight.
+  # `max` counts slides.
   lamina: { type: rich-text, repeat: true, min: 1, max: 10 }
   # The seal art, 1080 × 140, glued to the foot of the last slide (TYTO-201). Optional; with
   # it the page above shrinks by 140, so nothing is drawn under the seal. In the frontmatter:
@@ -72,8 +75,16 @@ values:
   paper: { type: color, default: '#ffffff' }
   # The explanation's words, and the signature on paper.
   body-ink: { type: color, default: '#4d4d4d' }
-  # `**x**`: its colour and its weight (one of the faces above), under the names every template
-  # shares (Tyto `docs/template-conventions.md`, TYTO-554).
+  # The highlight: `**x**` in a paragraph, and `{cor:destaque}x{/}` in a paragraph or a
+  # `{titulo}`. Its default is the words' own colour, so `**x**` reads by its weight.
+  destaque: { type: color, default: '#4d4d4d' }
+  # Two more colours a brief may name: `{cor:destaque-2}x{/}`, `{cor:destaque-3}x{/}`. Their
+  # default is `destaque`'s, so set the one you use.
+  destaque-2: { type: color, default: '#4d4d4d' }
+  destaque-3: { type: color, default: '#4d4d4d' }
+  # `destaque`'s old name, kept for configurations that write it; `destaque` wins over it. With
+  # `highlight-weight`, these are the names every template shares (Tyto
+  # `docs/template-conventions.md`, TYTO-554).
   highlight-color: { type: color, default: '#4d4d4d' }
   # A weight between the faces is set at the nearest one.
   highlight-weight: { type: number, default: 500, min: 300, max: 900 }

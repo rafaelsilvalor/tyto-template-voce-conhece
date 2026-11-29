@@ -14,6 +14,8 @@ import type { AssetRef, RichText, SlotValue, TemplateContext } from '@tyto/core'
 interface Options {
   readonly adjustments?: Record<string, boolean>;
   readonly values?: Record<string, unknown>;
+  /** The brief's own colours, its frontmatter's `colors:` (Tyto ADR 0233). */
+  readonly colors?: Record<string, string>;
   readonly blocks?: readonly unknown[];
   readonly fundo?: AssetRef;
   readonly selo?: AssetRef;
@@ -21,6 +23,9 @@ interface Options {
   readonly count?: number;
   readonly measure?: (node: unknown) => { lines: number; width: number } | undefined;
   readonly report?: (item: unknown) => void;
+  /** A picture in the `imagem` slot, from a host that hands no order of blocks. */
+  readonly imagem?: AssetRef;
+  readonly brand?: TemplateContext['brand'];
 }
 
 function contextOf(text: RichText, options: Options = {}): TemplateContext {
@@ -43,10 +48,20 @@ function contextOf(text: RichText, options: Options = {}): TemplateContext {
       ...(options.selo === undefined
         ? {}
         : { selo: { name: 'selo', value: { kind: 'image', asset: options.selo } } }),
+      ...(options.imagem === undefined
+        ? {}
+        : {
+            imagem: {
+              name: 'imagem',
+              adjustments: [],
+              value: { kind: 'image', asset: options.imagem },
+            },
+          }),
     },
     adjustments: options.adjustments ?? {},
     values: options.values ?? {},
-    brand: noBrandKit,
+    ...(options.colors === undefined ? {} : { colors: options.colors }),
+    brand: options.brand ?? noBrandKit,
     measure: options.measure ?? (() => undefined),
     report: options.report ?? (() => undefined),
   } as unknown as TemplateContext;
@@ -74,6 +89,7 @@ interface Node {
   readonly name?: string;
   readonly runs?: readonly Run[];
   readonly size?: { readonly w: number; readonly h: number };
+  readonly box?: { readonly w: number };
   readonly transform?: { readonly x: number; readonly y: number };
   readonly children?: readonly Node[];
 }
@@ -108,7 +124,7 @@ describe('the slides', () => {
     expect(roleOf(contextOf(words('x')))).toBe('explicacao');
   });
 
-  it('starts every text inside its slide', () => {
+  it('starts every text inside its slide, and ends a boxed one there', () => {
     const slides = [
       contextOf([...words('Você sabe'), brk, ...words('Tal e qual?')], {
         adjustments: { capa: true },
@@ -121,6 +137,9 @@ describe('the slides', () => {
     for (const slide of slides) {
       for (const node of drawn(slide).filter((each) => each.kind === 'text')) {
         expect(node.transform?.x).toBeGreaterThanOrEqual(0);
+        expect(node.transform?.x).toBeLessThan(1080);
+        // A text set in a box ends where its box does: no wider than what is left of the slide.
+        expect((node.transform?.x ?? 0) + (node.box?.w ?? 0)).toBeLessThanOrEqual(1080);
         expect(node.transform?.y).toBeGreaterThan(0);
         expect(node.transform?.y).toBeLessThan(1350);
       }
@@ -327,6 +346,113 @@ describe('an explanation', () => {
     ]);
   });
 
+  describe('the destaque highlights (TYTO-897)', () => {
+    const mark = (value: string, text = 'b'): RichText => [
+      { kind: 'mark', key: 'cor', value, children: words(text), range },
+    ];
+    const bold = (text = 'c'): RichText => [{ kind: 'bold', children: words(text), range }];
+    const paragraph = (text: RichText, options: Options = {}) =>
+      (named(contextOf(text, options), 'paragrafo-1')?.runs ?? []).map((run) => [
+        hex(run),
+        run.weight,
+      ]);
+
+    it('paints `**x**` and {cor:destaque} in `destaque`, at the highlight weight', () => {
+      const values = { destaque: '#123456' };
+
+      expect(paragraph(bold(), { values })).toEqual([['#123456', 500]]);
+      expect(paragraph(mark('destaque'), { values })).toEqual([['#123456', 500]]);
+    });
+
+    it('paints {cor:destaque-2} and {cor:destaque-3} in their own colours', () => {
+      const values = { 'destaque-2': '#aa0000', 'destaque-3': '#00aa00' };
+
+      expect(paragraph(mark('destaque-2'), { values })).toEqual([['#aa0000', 500]]);
+      expect(paragraph(mark('destaque-3'), { values })).toEqual([['#00aa00', 500]]);
+    });
+
+    it("draws all three in the words' colour, heavier, when nothing sets them", () => {
+      for (const name of ['destaque', 'destaque-2', 'destaque-3']) {
+        expect(paragraph(mark(name))).toEqual([['#4d4d4d', 500]]);
+      }
+      expect(paragraph(bold())).toEqual([['#4d4d4d', 500]]);
+    });
+
+    it('reads `highlight-color` as the old name of `destaque`, which wins when both are set', () => {
+      const old = { 'highlight-color': '#654321' };
+
+      expect(paragraph(bold(), { values: old })).toEqual([['#654321', 500]]);
+      expect(paragraph(mark('destaque'), { values: old })).toEqual([['#654321', 500]]);
+      expect(paragraph(bold(), { values: { ...old, destaque: '#123456' } })).toEqual([
+        ['#123456', 500],
+      ]);
+    });
+
+    it("paints a {cor:destaque-2} in the {titulo} its colour, Black; `**x**` keeps the title's", () => {
+      const title: RichText = [...mark('destaque-2', 'ciclo'), ...words(' e o '), ...bold('tempo')];
+      const runs =
+        named(
+          contextOf([...title, brk, ...words('Um parágrafo.')], {
+            adjustments: { titulo: true },
+            values: { 'destaque-2': '#aa0000', destaque: '#123456' },
+          }),
+          'titulo-lamina',
+        )?.runs ?? [];
+
+      expect(runs.map((each) => [each.text, each.weight, hex(each)])).toEqual([
+        ['CICLO', 900, '#aa0000'],
+        [' E O TEMPO', 900, '#204e72'],
+      ]);
+    });
+
+    it("draws a {cor:…} name the brief defines under `colors:` in the brief's colour", () => {
+      const colors = { marca: '#e30613' };
+
+      expect(paragraph(mark('marca'), { colors })).toEqual([['#e30613', 500]]);
+    });
+
+    it("keeps the template's colour for a name the template has, whatever `colors:` says", () => {
+      // ADR 0233: the template's names win, so a brief cannot recolour `vermelho` or `destaque`.
+      const colors = { vermelho: '#e30613', destaque: '#e30613' };
+
+      expect(paragraph(mark('vermelho'), { colors })).toEqual([['#873131', 500]]);
+      expect(paragraph(mark('destaque'), { colors })).toEqual([['#4d4d4d', 500]]);
+    });
+
+    it('reports a {cor:…} name nobody defines, and draws it plain', () => {
+      const reported: unknown[] = [];
+      const runs = paragraph(mark('roxo'), {
+        colors: { marca: '#e30613' },
+        report: (item) => reported.push(item),
+      });
+
+      expect(runs).toEqual([['#4d4d4d', 300]]);
+      expect(reported).toEqual(
+        expect.arrayContaining([expect.objectContaining({ code: 'W_TEMPLATE_MARK_UNKNOWN' })]),
+      );
+    });
+
+    it('takes no highlight on the cover or the sign-off', () => {
+      const values = { destaque: '#123456', 'destaque-2': '#aa0000' };
+      const colors = (context: TemplateContext, name: string) =>
+        (named(context, name)?.runs ?? []).map((run) => [hex(run), run.weight]);
+      const marked: RichText = [...words('A '), ...mark('destaque-2', 'ponte'), ...bold(' e')];
+      const cover = contextOf([...marked, brk, ...marked], { adjustments: { capa: true }, values });
+      const signOff = contextOf(marked, { adjustments: { fecho: true }, values, index: 1 });
+      // Each text is one run in one colour and one weight: the marks were dropped, not drawn.
+      const one = (context: TemplateContext, name: string) => {
+        const runs = colors(context, name);
+        expect(runs.length).toBeGreaterThan(0);
+        expect(new Set(runs.map((run) => run.join())).size).toBe(1);
+        return runs[0];
+      };
+
+      expect(one(cover, 'chamada')).toEqual(['#ffffff', 900]);
+      expect(one(cover, 'titulo')?.[0]).not.toMatch(/#aa0000|#123456/);
+      expect(one(signOff, 'fecho-titulo')?.[0]).not.toMatch(/#aa0000|#123456/);
+    });
+  });
+
   it('without {titulo}, draws no title', () => {
     const context = contextOf([...words('Na prática'), brk, ...words('Um parágrafo.')]);
 
@@ -519,6 +645,34 @@ describe('an explanation', () => {
     expect(height(1000, 100)).toBe(254);
     expect(height(100, 1000)).toBe(762);
   });
+
+  it("covers a framed picture that took its file's shape, so no seam of paper shows", () => {
+    // TYTO-897: 801 × 377 at the inside's 762 px is 358.6 px tall, drawn 359. Fitted whole, the
+    // picture would stop 0.4 px short of the frame; covered, it meets it.
+    const fit = (w: number, h: number, adjustments: readonly unknown[] = []) =>
+      (
+        drawn(
+          contextOf(words('x'), {
+            blocks: [
+              {
+                kind: 'slot',
+                slot: {
+                  name: 'imagem',
+                  adjustments,
+                  value: { kind: 'image', asset: asset('p', w, h) },
+                },
+              },
+            ],
+          }),
+        ).find((node) => node.name === 'imagem') as (Node & { fit?: string }) | undefined
+      )?.fit;
+
+    expect(fit(801, 377)).toBe('cover');
+    // A file the shapes held (wider than 3:1) is still fitted whole, not cut.
+    expect(fit(1000, 100)).toBe('contain');
+    // A bare picture keeps the art's old fit.
+    expect(fit(801, 377, [{ name: 'sem-quadro', range }])).toBe('contain');
+  });
 });
 
 describe('the sign-off', () => {
@@ -615,5 +769,146 @@ describe('the seal (TYTO-480)', () => {
       expect(build(firstSealed)).toEqual(build(first));
       expect(JSON.stringify(build(lastOf(flags, false)))).not.toContain('"name":"seal"');
     }
+  });
+});
+
+describe('what the perturbation phase found uncaught (TYTO-897)', () => {
+  const cover = (text: RichText, options: Options = {}) =>
+    contextOf(text, { ...options, adjustments: { capa: true } });
+  type Drawn = Node & {
+    letterSpacing?: number;
+    fit?: string;
+    effects?: readonly { kind: string; color?: { a?: number } }[];
+  };
+  const find = (context: TemplateContext, name: string) =>
+    named(context, name) as Drawn | undefined;
+
+  it("draws the cover's title in the brand kit's accent when the kit has one", () => {
+    const brand = { ...noBrandKit, colors: { accent: '#ff0066' } };
+    const runs = find(
+      cover([...words('Lead'), brk, ...words('Título')], { brand }),
+      'titulo',
+    )?.runs;
+
+    expect(hex(runs?.[0])).toBe('#ff0066');
+  });
+
+  it("covers the slide with the configuration's cover-background, the whole slide", () => {
+    const picture = asset('capa', 1080, 1350);
+    const drawnPicture = find(
+      cover([...words('Lead'), brk, ...words('T')], {
+        values: { 'cover-background': picture },
+      }),
+      'fundo',
+    );
+
+    expect(drawnPicture?.size).toEqual({ w: 1080, h: 1350 });
+    expect(find(cover([...words('Lead'), brk, ...words('T')]), 'fundo')).toBeUndefined();
+  });
+
+  it("covers the cover's picture, whatever the file's shape", () => {
+    const fundo = asset('capa', 2000, 1000);
+
+    expect(find(cover([...words('Lead'), brk, ...words('T')], { fundo }), 'fundo')?.fit).toBe(
+      'cover',
+    );
+  });
+
+  it("sets the cover's title with no letter spacing when no orphan moves it", () => {
+    const title = find(cover([...words('Lead'), brk, ...words('Ponte rolante')]), 'titulo');
+
+    expect(title?.letterSpacing ?? 0).toBe(0);
+  });
+
+  it("sets an overflowing cover's title at the floor with no letter spacing", () => {
+    const reported: unknown[] = [];
+    const long = Array.from({ length: 40 }, () => 'Palavras').join(' ');
+    const title = find(
+      cover([...words('Lead'), brk, ...words(long)], { report: (item) => reported.push(item) }),
+      'titulo',
+    );
+
+    expect(reported).toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: 'W_TEMPLATE_OVERFLOW' })]),
+    );
+    expect(title?.letterSpacing ?? 0).toBe(0);
+  });
+
+  it('moves the title down by the lines a wrapped lead takes', () => {
+    const titleTop = (lead: string) =>
+      find(cover([...words(lead), brk, ...words('Ponte')]), 'titulo')?.transform?.y ?? Number.NaN;
+    const short = titleTop('Você sabe');
+    const long = titleTop('Você sabe a diferença entre estas duas coisas tão parecidas assim');
+
+    expect(long).toBeGreaterThan(short + 30);
+  });
+
+  it('drops an empty line instead of drawing an empty paragraph', () => {
+    const context = contextOf([...words('a'), brk, ...words('   '), brk, ...words('b')]);
+
+    expect(drawn(context).filter((node) => node.name?.startsWith('paragrafo'))).toHaveLength(2);
+  });
+
+  it('draws the picture of a host that hands no order of blocks, after the text', () => {
+    const nodes = drawn(contextOf(words('Um parágrafo.'), { imagem: asset('p', 200, 100) }));
+    const names = nodes.map((node) => node.name);
+
+    expect(names).toContain('imagem');
+    expect(names.indexOf('imagem')).toBeGreaterThan(names.indexOf('paragrafo-1'));
+  });
+
+  it('holds an overflowing block inside the room under the logo, not centred above it', () => {
+    const dense = Array.from({ length: 14 }, (_, index) => [
+      ...words(`Parágrafo ${index} com palavras bastantes para ocupar a linha toda.`),
+      brk,
+    ]).flat();
+    const first = find(contextOf(dense), 'paragrafo-1');
+
+    // The room starts 70 px under the logo's foot (76 + 59): the first text stands under it.
+    expect(first?.transform?.y ?? Number.NaN).toBeGreaterThanOrEqual(76 + 59 + 70 - 40);
+  });
+
+  it('shrinks a {titulo} whose longest word is wider than the paragraphs, never under 40', () => {
+    const title = find(
+      contextOf([...words('Anticonstitucionalissimamente'), brk, ...words('x')], {
+        adjustments: { titulo: true },
+      }),
+      'titulo-lamina',
+    );
+    const size = title?.runs?.[0]?.size ?? Number.NaN;
+
+    expect(size).toBeLessThan(56 * 0.92);
+    expect(size).toBeGreaterThanOrEqual(40);
+  });
+
+  it("cuts the spaces around a {titulo}'s words", () => {
+    const title = find(
+      contextOf([...words('  Na prática  '), brk, ...words('x')], {
+        adjustments: { titulo: true },
+      }),
+      'titulo-lamina',
+    );
+
+    expect(title?.runs?.map((run) => run.text).join('')).toBe('NA PRÁTICA');
+  });
+
+  it("casts the frame's shadow, 16 % dark", () => {
+    const nodes = drawn(
+      contextOf(words('x'), {
+        blocks: [
+          {
+            kind: 'slot',
+            slot: {
+              name: 'imagem',
+              adjustments: [],
+              value: { kind: 'image', asset: asset('p', 200, 100) },
+            },
+          },
+        ],
+      }),
+    ) as Drawn[];
+    const shadows = nodes.flatMap((node) => node.effects ?? []).filter((e) => e.kind === 'shadow');
+
+    expect(shadows.map((shadow) => shadow.color?.a)).toEqual([0.16]);
   });
 });

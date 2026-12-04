@@ -19721,7 +19721,7 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-core@0.61.0/node_modules/@rafaelsilvalor/tyto-core/dist/chunk-CSHH4RXZ.js
+// node_modules/.pnpm/@rafaelsilvalor+tyto-core@0.62.0/node_modules/@rafaelsilvalor/tyto-core/dist/chunk-CSHH4RXZ.js
 var SVG_MARKUP_WAY_OUT = "only flat shapes painted by presentation attributes are inlined: draw it as a contour (a vector of kind 'path'), place it as a PNG, or re-export it from Illustrator with Styling set to Presentation Attributes";
 var diagnosticCodes = {
   // Three syntax codes and not one, because fatality is a property of the code and one
@@ -22347,7 +22347,7 @@ function imageValue(context, name) {
   return typeof value === "object" && "hash" in value ? value : void 0;
 }
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-core@0.61.0/node_modules/@rafaelsilvalor/tyto-core/dist/template.js
+// node_modules/.pnpm/@rafaelsilvalor+tyto-core@0.62.0/node_modules/@rafaelsilvalor/tyto-core/dist/template.js
 function base(options) {
   return {
     transform: { ...identityTransform, ...options.transform },
@@ -22449,7 +22449,7 @@ function frame(options) {
   };
 }
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.6/node_modules/@rafaelsilvalor/tyto-house-style/dist/chunk-3KKHXN6D.js
+// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.7/node_modules/@rafaelsilvalor/tyto-house-style/dist/chunk-3KKHXN6D.js
 var PAPER = "#fbfbfb";
 var INK = "#000000";
 var ZEBRA = "#f2f2f4";
@@ -22486,7 +22486,7 @@ var BODY = {
 };
 var OPTICAL_DROP = 0.15;
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-template-kit@0.29.0/node_modules/@rafaelsilvalor/tyto-template-kit/dist/index.js
+// node_modules/.pnpm/@rafaelsilvalor+tyto-template-kit@0.30.0/node_modules/@rafaelsilvalor/tyto-template-kit/dist/index.js
 function columnOrder(entries, order) {
   if (order === void 0) return [...entries];
   const byName = new Map(entries.map((entry) => [entry.name, entry]));
@@ -24027,8 +24027,8 @@ function orphanOf(written, laid) {
   return firstOrphaned(written, laid)?.word;
 }
 function firstOrphaned(written, laid) {
-  const paragraphs = linesOf3(written).map((line2) => wordsOf(line2).length);
-  const lines2 = linesOf3(laid);
+  const paragraphs = linesOf4(written).map((line2) => wordsOf(line2).length);
+  const lines2 = linesOf4(laid);
   let line = 0;
   for (const [paragraph2, count] of paragraphs.entries()) {
     if (count === 0) {
@@ -24069,7 +24069,7 @@ function pieceStarts(text6) {
   return starts;
 }
 function withBreakBefore(runs, paragraph2, piece) {
-  const cut2 = pieceStarts(linesOf3(runs)[paragraph2] ?? "")[piece];
+  const cut2 = pieceStarts(linesOf4(runs)[paragraph2] ?? "")[piece];
   if (cut2 === void 0) return [...runs];
   const result = [];
   let current = 0;
@@ -24113,7 +24113,7 @@ var FORMULA_TEXT = "\uFFFC";
 function textOf(run5) {
   return run5.kind === "formula" ? FORMULA_TEXT : run5.text;
 }
-function linesOf3(runs) {
+function linesOf4(runs) {
   const lines2 = [""];
   for (const run5 of runs) {
     if (run5.kind === "break") lines2.push("");
@@ -24198,7 +24198,33 @@ var PICTURE_SHAPE_PARAMETERS = {
     description: "How the file fills the picture: `auto` covers it when the picture took the file\u2019s own shape and fits it whole otherwise."
   }
 };
-var BARE_PICTURE_PARAMETERS = PICTURE_SHAPE_PARAMETERS;
+var PICTURE_BLEND_MODES = [
+  "normal",
+  "multiply",
+  "screen",
+  "overlay",
+  "darken",
+  "lighten",
+  "color-dodge",
+  "color-burn",
+  "soft-light",
+  "hard-light",
+  "difference",
+  "exclusion",
+  "hue",
+  "saturation",
+  "color",
+  "luminosity"
+];
+var BARE_PICTURE_PARAMETERS = {
+  ...PICTURE_SHAPE_PARAMETERS,
+  blend: {
+    kind: "choice",
+    default: "normal",
+    choices: PICTURE_BLEND_MODES,
+    description: "How the picture\u2019s colours mix with what lies under it: `multiply` darkens the page by a paper texture laid over it, `normal` covers it."
+  }
+};
 function pictureSize(asset, width, cap, values) {
   const natural = imageHeight(asset, width, width / values.fallback);
   const capped = Math.min(natural, cap);
@@ -24209,7 +24235,7 @@ function pictureSize(asset, width, cap, values) {
 function barePicture(asset, area2, given = {}, options = {}) {
   const values = parameterValues(BARE_PICTURE_PARAMETERS, given);
   const { size, fit } = pictureSize(asset, area2.width, area2.height, values);
-  return sized(image({ name: options.name ?? "image", asset, size, fit }));
+  return sized(image({ name: options.name ?? "image", asset, size, fit, blend: values.blend }));
 }
 var FRAMED_PICTURE_PARAMETERS = {
   ...PICTURE_SHAPE_PARAMETERS,
@@ -24781,7 +24807,7 @@ function iconIn(shape2, area2, color2, given = {}, options = {}) {
   };
 }
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.6/node_modules/@rafaelsilvalor/tyto-house-style/dist/chunk-KTMH3XT2.js
+// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.7/node_modules/@rafaelsilvalor/tyto-house-style/dist/chunk-KTMH3XT2.js
 var PLACEHOLDER_LOGO = {
   box: { w: 186.09, h: 376.79 },
   d: (
@@ -24824,7 +24850,7 @@ function signatureOf(kit) {
   return kit.signature ?? PLACEHOLDER_SIGNATURE;
 }
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.6/node_modules/@rafaelsilvalor/tyto-house-style/dist/index.js
+// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.7/node_modules/@rafaelsilvalor/tyto-house-style/dist/index.js
 var TITLE_INK = "#7c7c7c";
 var ROW_INK = "#393939";
 var FACE = systemFont("CircularXX");
